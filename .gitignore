@@ -71,3 +71,7 @@ IMPLEMENTATION_CHECKLIST.md
 graphify-out/
 docs/provider-architecture.md
 backend/tests_backup/
+
+# Test artifacts
+backend/test_backend.py
+backend/.pytest_cache/
