@@ -53,3 +53,21 @@ ollama_data/
 .idea/
 *.swp
 *.swo
+
+# Testing & CI
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# Local dev files
+*.md
+!README.md
+IMPLEMENTATION_CHECKLIST.md
+.tasklist.json
+.cursor/
+.codex/
+graphify-out/
+docs/provider-architecture.md
+backend/tests_backup/
