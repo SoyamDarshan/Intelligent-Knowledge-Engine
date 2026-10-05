@@ -1,10 +1,12 @@
 """Tests for provider catalog and LiteLLM integration."""
+
 import os
-from unittest.mock import patch, AsyncMock
+from unittest.mock import patch
 
 import pytest
+
+from app.services.llm import get_llm_provider_legacy, get_llm_response
 from app.services.llm_providers.shared import list_provider_catalog
-from app.services.llm import get_llm_response, get_llm_provider_legacy
 
 
 class TestProviderCatalog:
@@ -84,6 +86,7 @@ class TestLLMIntegration:
         """Unknown provider should raise when chat_stream is called."""
         wrapper = get_llm_provider_legacy("unknown")
         import asyncio
+
         async def test():
             try:
                 async for _ in wrapper.chat_stream("test", []):
@@ -91,7 +94,8 @@ class TestLLMIntegration:
             except ValueError as e:
                 assert "Unknown provider" in str(e)
                 return
-            assert False, "Expected ValueError"
+            raise AssertionError("Expected ValueError")
+
         asyncio.run(test())
 
     @pytest.mark.asyncio
@@ -112,11 +116,14 @@ class TestLLMIntegration:
 
     def test_cloud_providers_available_with_api_key(self):
         """Test that cloud providers show as available with API keys."""
-        with patch.dict(os.environ, {
-            "OPENAI_API_KEY": "test-key",
-            "ANTHROPIC_API_KEY": "test-key",
-            "GEMINI_API_KEY": "test-key",
-        }):
+        with patch.dict(
+            os.environ,
+            {
+                "OPENAI_API_KEY": "test-key",
+                "ANTHROPIC_API_KEY": "test-key",
+                "GEMINI_API_KEY": "test-key",
+            },
+        ):
             catalog = list_provider_catalog()
             for provider in catalog["providers"]:
                 assert provider["available"] is True

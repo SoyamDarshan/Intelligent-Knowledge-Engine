@@ -1,9 +1,10 @@
 """LLM service - unified interface using LiteLLM."""
+
 from collections.abc import AsyncGenerator
 
 from litellm import acompletion
-from app.services.llm_providers.shared import list_provider_catalog, PROVIDER_CAPABILITIES_CATALOG
 
+from app.services.llm_providers.shared import list_provider_catalog
 
 # Map our provider IDs to LiteLLM model string format
 PROVIDER_TO_LITELLM = {
@@ -15,30 +16,27 @@ PROVIDER_TO_LITELLM = {
 
 
 async def get_llm_response(
-    prompt: str,
-    history: list,
-    provider: str = "ollama",
-    model: str | None = None
+    prompt: str, history: list, provider: str = "ollama", model: str | None = None
 ) -> AsyncGenerator[str, None]:
     """Get streaming response from LLM provider via LiteLLM.
-    
+
     Args:
         prompt: User's prompt
         history: Conversation history
         provider: Provider ID (ollama, openai, anthropic, gemini)
         model: Optional model override
-    
+
     Yields:
         Response chunks as strings
     """
     if provider not in PROVIDER_TO_LITELLM:
         raise ValueError(f"Unknown provider: {provider}")
-    
+
     litellm_model = PROVIDER_TO_LITELLM[provider](model)
-    
+
     # Build messages from history + current prompt
     messages = [*history, {"role": "user", "content": prompt}]
-    
+
     response = await acompletion(
         model=litellm_model,
         messages=messages,
@@ -48,7 +46,7 @@ async def get_llm_response(
         # - Cost tracking (response._hidden_params["response_cost"])
         # - Standardized error handling
     )
-    
+
     async for chunk in response:
         if content := chunk.choices[0].delta.content:
             yield content
@@ -62,16 +60,17 @@ def get_provider_catalog() -> dict:
 # Backward compatibility
 def get_llm_provider_legacy(provider_type: str = "ollama", model: str | None = None):
     """Legacy function for backward compatibility.
-    
+
     Returns a simple object with chat_stream method for existing code.
     """
+
     class LiteLLMWrapper:
         def __init__(self, provider: str, model: str | None):
             self.provider = provider
             self.model = model
-        
+
         async def chat_stream(self, prompt: str, history: list) -> AsyncGenerator[str, None]:
             async for chunk in get_llm_response(prompt, history, self.provider, self.model):
                 yield chunk
-    
+
     return LiteLLMWrapper(provider_type, model)

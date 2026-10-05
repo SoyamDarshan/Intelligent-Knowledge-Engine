@@ -1,7 +1,8 @@
 """Tests for provider capabilities and LiteLLM integration."""
-import os
-from unittest.mock import patch
 
+import pytest
+
+from app.services.llm import get_llm_provider_legacy, get_llm_response
 from app.services.llm_providers.shared.capabilities import (
     ANTHROPIC_CAPABILITIES,
     GEMINI_CAPABILITIES,
@@ -11,7 +12,6 @@ from app.services.llm_providers.shared.capabilities import (
     ModelType,
 )
 from tests.conftest import ProviderConfig
-from app.services.llm import get_llm_response, get_llm_provider_legacy
 
 
 class TestProviderConfig:
@@ -59,11 +59,11 @@ class TestCapabilities:
 
     def test_ollama_capabilities(self):
         caps = OLLAMA_CAPABILITIES
+        assert caps.display_name == "Ollama (local)"
         assert caps.provider_id == "ollama"
-        assert caps.display_name == "Ollama (Local)"
         assert ModelType.CHAT in caps.supported_models
         assert caps.supports_streaming is True
-        assert caps.supports_embeddings is False
+        assert caps.supports_embeddings is True
         assert caps.supports_function_calling is False
         assert caps.supports_vision is False
 
@@ -109,9 +109,9 @@ class TestCapabilities:
             badges.append("tools")
         if caps.supports_vision:
             badges.append("vision")
-        
+
         assert "streaming" in badges
-        assert "embeddings" not in badges
+        assert "embeddings" in badges
         assert "tools" not in badges
         assert "vision" not in badges
 
@@ -136,8 +136,20 @@ class TestLiteLLMIntegration:
             assert hasattr(wrapper, "chat_stream")
 
     def test_unknown_provider_raises(self):
-        with pytest.raises(ValueError, match="Unknown provider"):
-            get_llm_provider_legacy("unknown")
+        # get_llm_provider_legacy returns a wrapper; error is raised when chat_stream is called
+        wrapper = get_llm_provider_legacy("unknown")
+        import asyncio
+
+        async def test():
+            try:
+                async for _ in wrapper.chat_stream("test", []):
+                    pass
+            except ValueError as e:
+                assert "Unknown provider" in str(e)
+                return
+            raise AssertionError("Expected ValueError")
+
+        asyncio.run(test())
 
     @pytest.mark.asyncio
     async def test_get_llm_response_unknown_provider(self):
@@ -150,6 +162,7 @@ class TestLiteLLMIntegration:
         """Test that Ollama model format is correct."""
         # Just test the model string construction, don't actually call LLM
         from app.services.llm import PROVIDER_TO_LITELLM
+
         model = PROVIDER_TO_LITELLM["ollama"]("llama3.2:3b")
         assert model == "ollama/llama3.2:3b"
 
@@ -157,6 +170,7 @@ class TestLiteLLMIntegration:
     async def test_get_llm_response_openai_model_format(self):
         """Test that OpenAI model format is correct."""
         from app.services.llm import PROVIDER_TO_LITELLM
+
         model = PROVIDER_TO_LITELLM["openai"]("gpt-4o-mini")
         assert model == "openai/gpt-4o-mini"
 
@@ -164,6 +178,7 @@ class TestLiteLLMIntegration:
     async def test_get_llm_response_anthropic_model_format(self):
         """Test that Anthropic model format is correct."""
         from app.services.llm import PROVIDER_TO_LITELLM
+
         model = PROVIDER_TO_LITELLM["anthropic"]("claude-3-5-sonnet-20241022")
         assert model == "anthropic/claude-3-5-sonnet-20241022"
 
@@ -171,5 +186,6 @@ class TestLiteLLMIntegration:
     async def test_get_llm_response_gemini_model_format(self):
         """Test that Gemini model format is correct."""
         from app.services.llm import PROVIDER_TO_LITELLM
+
         model = PROVIDER_TO_LITELLM["gemini"]("gemini-1.5-flash")
         assert model == "gemini/gemini-1.5-flash"

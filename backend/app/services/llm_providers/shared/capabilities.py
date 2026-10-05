@@ -3,12 +3,14 @@
 Single source of truth for all provider capabilities.
 Used by factory, UI, and provider implementations.
 """
+
 from dataclasses import dataclass, field
 from enum import Enum
 
 
 class ModelType(Enum):
     """Types of models a provider can serve."""
+
     CHAT = "chat"
     EMBEDDING = "embedding"
     IMAGE_GENERATION = "image_generation"
@@ -19,6 +21,7 @@ class ModelType(Enum):
 @dataclass
 class ProviderCapabilities:
     """Complete capability profile for a provider."""
+
     provider_id: str
     display_name: str
     supported_models: list[ModelType] = field(default_factory=list)
@@ -28,7 +31,7 @@ class ProviderCapabilities:
     supports_vision: bool = False
     max_context_window: int = 4096
     default_model: str = ""
-    
+
     def to_dict(self) -> dict:
         """Convert to dict for API/UI serialization."""
         return {
@@ -42,7 +45,7 @@ class ProviderCapabilities:
             "max_context_window": self.max_context_window,
             "default_model": self.default_model,
         }
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> "ProviderCapabilities":
         """Create from dict (for API/UI deserialization)."""
@@ -78,7 +81,12 @@ OLLAMA_CAPABILITIES = ProviderCapabilities(
 OPENAI_CAPABILITIES = ProviderCapabilities(
     provider_id="openai",
     display_name="OpenAI",
-    supported_models=[ModelType.CHAT, ModelType.EMBEDDING, ModelType.IMAGE_GENERATION, ModelType.AUDIO_TRANSCRIPTION],
+    supported_models=[
+        ModelType.CHAT,
+        ModelType.EMBEDDING,
+        ModelType.IMAGE_GENERATION,
+        ModelType.AUDIO_TRANSCRIPTION,
+    ],
     supports_streaming=True,
     supports_embeddings=True,
     supports_function_calling=True,

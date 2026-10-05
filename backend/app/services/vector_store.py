@@ -1,14 +1,17 @@
-from app.core.config import settings
 from langchain_community.embeddings import OllamaEmbeddings
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
+
+from app.core.config import settings
 
 
 class VectorStoreService:
     def __init__(self):
         self.client = QdrantClient(host=settings.QDRANT_HOST, port=settings.QDRANT_PORT)
         # Using Ollama for embeddings for now to keep it local/free
-        self.embeddings = OllamaEmbeddings(base_url=settings.OLLAMA_BASE_URL, model="nomic-embed-text")
+        self.embeddings = OllamaEmbeddings(
+            base_url=settings.OLLAMA_BASE_URL, model="nomic-embed-text"
+        )
 
     def ensure_collection(self, collection: str | None = None):
         collection = collection or settings.QDRANT_COLLECTION
@@ -23,18 +26,17 @@ class VectorStoreService:
     async def embed_and_store(self, text: str, meta: dict, collection: str | None = None):
         collection = collection or settings.QDRANT_COLLECTION
         import uuid
+
         self.ensure_collection(collection)
         vector = self.embeddings.embed_query(text)
-        
+
         self.client.upsert(
             collection_name=collection,
             points=[
                 models.PointStruct(
-                    id=uuid.uuid4().hex,
-                    vector=vector,
-                    payload={"content": text, **meta}
+                    id=uuid.uuid4().hex, vector=vector, payload={"content": text, **meta}
                 )
-            ]
+            ],
         )
 
     async def search(
@@ -42,7 +44,7 @@ class VectorStoreService:
         query: str,
         collection: str | None = None,
         limit: int = 5,
-        score_threshold: float = 0.5
+        score_threshold: float = 0.5,
     ):
         collection = collection or settings.QDRANT_COLLECTION
         self.ensure_collection(collection)
@@ -51,9 +53,12 @@ class VectorStoreService:
             collection_name=collection,
             query_vector=query_vector,
             limit=limit,
-            score_threshold=score_threshold
+            score_threshold=score_threshold,
         )
-        return [{"content": hit.payload["content"], "score": hit.score, "meta": hit.payload} for hit in hits]
+        return [
+            {"content": hit.payload["content"], "score": hit.score, "meta": hit.payload}
+            for hit in hits
+        ]
 
     async def get_collection_stats(self, collection: str | None = None) -> dict:
         collection = collection or settings.QDRANT_COLLECTION

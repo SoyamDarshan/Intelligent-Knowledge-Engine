@@ -1,4 +1,7 @@
 """Shared LLM provider components."""
+
+import os
+
 from .capabilities import (
     ANTHROPIC_CAPABILITIES,
     GEMINI_CAPABILITIES,
@@ -8,8 +11,6 @@ from .capabilities import (
     ModelType,
     ProviderCapabilities,
 )
-
-import os
 
 # Supported providers mapping (for catalog)
 SUPPORTED_PROVIDERS = {
@@ -38,25 +39,27 @@ SUPPORTED_PROVIDERS = {
 def list_provider_catalog() -> dict:
     """Generate provider catalog for API/UI."""
     providers = []
-    
+
     for provider_id, provider_info in SUPPORTED_PROVIDERS.items():
         capabilities = provider_info["capabilities"]
-        
+
         # Check availability
         available = True
         if provider_info.get("requires_api_key"):
             env_var = provider_info["env_var"]
             available = bool(os.environ.get(env_var))
-        
-        providers.append({
-            "id": provider_id,
-            "name": capabilities.display_name,
-            "available": available,
-            "requires_api_key": provider_info.get("requires_api_key", False),
-            "models": [m.value for m in capabilities.supported_models],
-            "capabilities": capabilities.to_dict(),
-        })
-    
+
+        providers.append(
+            {
+                "id": provider_id,
+                "name": capabilities.display_name,
+                "available": available,
+                "requires_api_key": provider_info.get("requires_api_key", False),
+                "models": [m.value for m in capabilities.supported_models],
+                "capabilities": capabilities.to_dict(),
+            }
+        )
+
     # Default to Ollama (always available)
     return {
         "default_provider": "ollama",

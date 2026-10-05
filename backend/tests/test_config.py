@@ -1,4 +1,5 @@
 """Tests for provider configurations."""
+
 from tests.conftest import ProviderConfig
 
 

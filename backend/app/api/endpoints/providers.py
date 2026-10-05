@@ -1,13 +1,17 @@
 """Provider management endpoints."""
-from app.services.llm_providers.shared import list_provider_catalog, PROVIDER_CAPABILITIES_CATALOG
+
 from fastapi import APIRouter, HTTPException
 
+from app.services.llm_providers.shared import PROVIDER_CAPABILITIES_CATALOG, list_provider_catalog
+
 router = APIRouter()
+
 
 @router.get("/")
 async def get_providers():
     """Get all available providers with capabilities."""
     return list_provider_catalog()
+
 
 @router.get("/{provider_id}")
 async def get_provider(provider_id: str):
@@ -17,6 +21,7 @@ async def get_provider(provider_id: str):
         if provider["id"] == provider_id:
             return provider
     raise HTTPException(status_code=404, detail=f"Provider {provider_id} not found")
+
 
 @router.get("/{provider_id}/models")
 async def get_provider_models(provider_id: str):

@@ -1,4 +1,5 @@
 """Shared test fixtures for LLM provider tests."""
+
 import os
 from dataclasses import dataclass, field
 from typing import Any
@@ -9,6 +10,7 @@ import pytest
 @dataclass
 class ProviderConfig:
     """Simple provider configuration for tests."""
+
     model: str = ""
     temperature: float = 0.7
     base_url: str | None = None
