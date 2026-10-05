@@ -20,3 +20,5 @@ pypdf==3.17.4
 tiktoken==0.5.2
 pytest==7.4.4
 pytest-asyncio==0.21.1
+aiofiles
+litellm>=1.70.0
