@@ -1,5 +1,6 @@
 """Knowledge service for document ingestion and retrieval."""
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 from app.services.ingestion import ingest_documents
 from app.services.vector_store import vector_store
 
@@ -9,9 +10,9 @@ class KnowledgeService:
     
     async def ingest(
         self,
-        documents: List[Dict[str, Any]],
+        documents: list[dict[str, Any]],
         collection: str = "documents"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Ingest documents into the knowledge base."""
         result = await ingest_documents(documents, collection)
         return {
@@ -26,7 +27,7 @@ class KnowledgeService:
         collection: str = "documents",
         limit: int = 5,
         score_threshold: float = 0.5
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Search the knowledge base."""
         results = await vector_store.search(
             query, 
@@ -36,7 +37,7 @@ class KnowledgeService:
         )
         return results
     
-    async def get_stats(self, collection: str = "documents") -> Dict[str, Any]:
+    async def get_stats(self, collection: str = "documents") -> dict[str, Any]:
         """Get collection statistics."""
         return await vector_store.get_collection_stats(collection)
 

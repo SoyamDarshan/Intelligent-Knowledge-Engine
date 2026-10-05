@@ -1,5 +1,6 @@
 import os
-from typing import List, Dict, Any
+from typing import Any
+
 from app.services.vector_store import vector_store
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 
@@ -8,9 +9,9 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 async def ingest_documents(
-    documents: List[Dict[str, Any]],
+    documents: list[dict[str, Any]],
     collection: str = "documents"
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Ingest a list of documents into the vector store.
     
     Args:
@@ -64,7 +65,7 @@ class IngestionService:
                     meta={"source": filename, "page": page.metadata.get("page", 0)}
                 )
             return len(pages)
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError) as e:
             print(f"Error processing {filename}: {e}")
             return 0
 
