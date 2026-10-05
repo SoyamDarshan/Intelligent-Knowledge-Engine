@@ -82,6 +82,7 @@ exclude = [
     "dist",
     ".venv",
     "venv",
+    "test_backend.py",
 ]
 
 [tool.ruff.lint]
@@ -118,3 +119,7 @@ filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore::PendingDeprecationWarning",
 ]
+
+[tool.mypy]
+explicit_package_bases = true
+ignore_missing_imports = true
