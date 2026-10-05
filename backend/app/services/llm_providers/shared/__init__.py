@@ -1,35 +1,78 @@
 """Shared LLM provider components."""
-from .provider_base import LLMProvider, ProviderConfig
 from .capabilities import (
-    ProviderCapabilities,
-    ModelType,
-    PROVIDER_CAPABILITIES_CATALOG,
-    OLLAMA_CAPABILITIES,
-    OPENAI_CAPABILITIES,
     ANTHROPIC_CAPABILITIES,
     GEMINI_CAPABILITIES,
-)
-from .factory import (
-    get_llm_provider,
-    list_provider_catalog,
-    register_provider,
-    get_provider_class,
-    SUPPORTED_PROVIDERS,
+    OLLAMA_CAPABILITIES,
+    OPENAI_CAPABILITIES,
+    PROVIDER_CAPABILITIES_CATALOG,
+    ModelType,
+    ProviderCapabilities,
 )
 
+import os
+
+# Supported providers mapping (for catalog)
+SUPPORTED_PROVIDERS = {
+    "ollama": {
+        "requires_api_key": False,
+        "capabilities": OLLAMA_CAPABILITIES,
+    },
+    "openai": {
+        "requires_api_key": True,
+        "env_var": "OPENAI_API_KEY",
+        "capabilities": OPENAI_CAPABILITIES,
+    },
+    "anthropic": {
+        "requires_api_key": True,
+        "env_var": "ANTHROPIC_API_KEY",
+        "capabilities": ANTHROPIC_CAPABILITIES,
+    },
+    "gemini": {
+        "requires_api_key": True,
+        "env_var": "GEMINI_API_KEY",
+        "capabilities": GEMINI_CAPABILITIES,
+    },
+}
+
+
+def list_provider_catalog() -> dict:
+    """Generate provider catalog for API/UI."""
+    providers = []
+    
+    for provider_id, provider_info in SUPPORTED_PROVIDERS.items():
+        capabilities = provider_info["capabilities"]
+        
+        # Check availability
+        available = True
+        if provider_info.get("requires_api_key"):
+            env_var = provider_info["env_var"]
+            available = bool(os.environ.get(env_var))
+        
+        providers.append({
+            "id": provider_id,
+            "name": capabilities.display_name,
+            "available": available,
+            "requires_api_key": provider_info.get("requires_api_key", False),
+            "models": [m.value for m in capabilities.supported_models],
+            "capabilities": capabilities.to_dict(),
+        })
+    
+    # Default to Ollama (always available)
+    return {
+        "default_provider": "ollama",
+        "default_model": OLLAMA_CAPABILITIES.default_model,
+        "providers": providers,
+    }
+
+
 __all__ = [
-    "LLMProvider",
-    "ProviderConfig",
-    "ProviderCapabilities",
-    "ModelType",
-    "PROVIDER_CAPABILITIES_CATALOG",
-    "OLLAMA_CAPABILITIES",
-    "OPENAI_CAPABILITIES",
     "ANTHROPIC_CAPABILITIES",
     "GEMINI_CAPABILITIES",
-    "get_llm_provider",
-    "list_provider_catalog",
-    "register_provider",
-    "get_provider_class",
+    "OLLAMA_CAPABILITIES",
+    "OPENAI_CAPABILITIES",
+    "PROVIDER_CAPABILITIES_CATALOG",
     "SUPPORTED_PROVIDERS",
+    "ModelType",
+    "ProviderCapabilities",
+    "list_provider_catalog",
 ]

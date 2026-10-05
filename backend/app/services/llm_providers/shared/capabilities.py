@@ -5,7 +5,6 @@ Used by factory, UI, and provider implementations.
 """
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
 
 
 class ModelType(Enum):
