@@ -60,6 +60,8 @@ ollama_data/
 htmlcov/
 .tox/
 .hypothesis/
+.mypy_cache/
+backend/.mypy_cache/
 
 # Local dev files
 *.md
@@ -75,3 +77,4 @@ backend/tests_backup/
 # Test artifacts
 backend/test_backend.py
 backend/.pytest_cache/
+backend/.pre-commit-cache/
