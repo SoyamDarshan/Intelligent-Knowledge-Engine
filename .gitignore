@@ -42,6 +42,7 @@ yarn-error.log*
 
 # Docker & Data
 backend/uploads/
+uploads/
 postgres_data/
 qdrant_data/
 ollama_data/
