@@ -1,41 +1,10 @@
-"""Tests for provider factory and catalog."""
-import pytest
+"""Tests for provider catalog and LiteLLM integration."""
 import os
-from unittest.mock import patch
-from app.services.llm_providers.shared.factory import (
-    get_llm_provider,
-    list_provider_catalog,
-    register_provider,
-    get_provider_class,
-    SUPPORTED_PROVIDERS,
-    REQUIRED_API_KEYS,
-)
-from app.services.llm_providers.shared.provider_base import LLMProvider, ProviderConfig
-from app.services.llm_providers.shared.capabilities import PROVIDER_CAPABILITIES_CATALOG
+from unittest.mock import patch, AsyncMock
 
-
-class MockProvider(LLMProvider):
-    """Mock provider for testing."""
-
-    def __init__(self, config: ProviderConfig = None):
-        super().__init__(config or ProviderConfig(model="test"))
-
-    def get_capabilities(self):
-        from app.services.llm_providers.shared.capabilities import ProviderCapabilities, ModelType
-        return ProviderCapabilities(
-            provider_id="mock",
-            display_name="Mock Provider",
-            supported_models=[ModelType.CHAT],
-            supports_streaming=True,
-            supports_embeddings=False,
-            supports_function_calling=False,
-            supports_vision=False,
-            max_context_window=4096,
-            default_model="test",
-        )
-
-    async def chat_stream(self, prompt: str, history: list):
-        yield "mock response"
+import pytest
+from app.services.llm_providers.shared import list_provider_catalog
+from app.services.llm import get_llm_response, get_llm_provider_legacy
 
 
 class TestProviderCatalog:
@@ -91,56 +60,63 @@ class TestProviderCatalog:
         assert catalog["default_provider"] == "ollama"
 
 
-class TestGetLLMProvider:
-    """Test get_llm_provider factory function."""
+class TestLLMIntegration:
+    """Test LiteLLM integration."""
 
-    def test_get_ollama_provider(self, temp_env_vars):
-        provider = get_llm_provider("ollama")
-        assert provider is not None
-        assert provider.config.model == "llama3.2:3b"
+    def test_get_llm_provider_legacy_returns_wrapper(self):
+        wrapper = get_llm_provider_legacy("ollama")
+        assert wrapper is not None
+        assert hasattr(wrapper, "chat_stream")
 
-    def test_get_ollama_provider_default_model(self, temp_env_vars):
-        provider = get_llm_provider("ollama", "mistral:7b")
-        assert provider.config.model == "mistral:7b"
+    def test_get_llm_provider_legacy_openai(self):
+        wrapper = get_llm_provider_legacy("openai")
+        assert wrapper is not None
 
-    def test_get_openai_provider(self, temp_env_vars):
-        provider = get_llm_provider("openai")
-        assert provider is not None
+    def test_get_llm_provider_legacy_anthropic(self):
+        wrapper = get_llm_provider_legacy("anthropic")
+        assert wrapper is not None
 
-    def test_get_anthropic_provider(self, temp_env_vars):
-        provider = get_llm_provider("anthropic")
-        assert provider is not None
+    def test_get_llm_provider_legacy_gemini(self):
+        wrapper = get_llm_provider_legacy("gemini")
+        assert wrapper is not None
 
-    def test_get_gemini_provider(self, temp_env_vars):
-        provider = get_llm_provider("gemini")
-        assert provider is not None
+    def test_unknown_provider_raises_on_use(self):
+        """Unknown provider should raise when chat_stream is called."""
+        wrapper = get_llm_provider_legacy("unknown")
+        import asyncio
+        async def test():
+            try:
+                async for _ in wrapper.chat_stream("test", []):
+                    pass
+            except ValueError as e:
+                assert "Unknown provider" in str(e)
+                return
+            assert False, "Expected ValueError"
+        asyncio.run(test())
 
-    def test_get_unknown_provider_raises(self):
+    @pytest.mark.asyncio
+    async def test_get_llm_response_unknown_provider(self):
         with pytest.raises(ValueError, match="Unknown provider"):
-            get_llm_provider("unknown")
+            async for _ in get_llm_response("test", [], provider="unknown"):
+                pass
 
-    def test_openai_requires_api_key(self):
+    def test_cloud_providers_require_api_key_in_catalog(self):
+        """Test that cloud providers show as unavailable without API keys."""
         with patch.dict(os.environ, {}, clear=True):
-            with pytest.raises(ValueError, match="OPENAI_API_KEY is not configured"):
-                get_llm_provider("openai")
+            catalog = list_provider_catalog()
+            for provider in catalog["providers"]:
+                if provider["id"] in ["openai", "anthropic", "gemini"]:
+                    assert provider["available"] is False
+                else:
+                    assert provider["available"] is True
 
-    def test_anthropic_requires_api_key(self):
-        with patch.dict(os.environ, {}, clear=True):
-            with pytest.raises(ValueError, match="ANTHROPIC_API_KEY is not configured"):
-                get_llm_provider("anthropic")
-
-    def test_gemini_requires_api_key(self):
-        with patch.dict(os.environ, {}, clear=True):
-            with pytest.raises(ValueError, match="GEMINI_API_KEY is not configured"):
-                get_llm_provider("gemini")
-
-
-class TestProviderRegistration:
-    """Test provider registration."""
-
-    def test_register_and_get_provider(self):
-        register_provider("test-mock", MockProvider)
-        provider_class = get_provider_class("test-mock")
-        assert provider_class == MockProvider
-        provider = provider_class()
-        assert isinstance(provider, LLMProvider)
+    def test_cloud_providers_available_with_api_key(self):
+        """Test that cloud providers show as available with API keys."""
+        with patch.dict(os.environ, {
+            "OPENAI_API_KEY": "test-key",
+            "ANTHROPIC_API_KEY": "test-key",
+            "GEMINI_API_KEY": "test-key",
+        }):
+            catalog = list_provider_catalog()
+            for provider in catalog["providers"]:
+                assert provider["available"] is True

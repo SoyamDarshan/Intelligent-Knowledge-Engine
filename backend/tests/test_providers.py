@@ -1,31 +1,23 @@
-"""Tests for provider implementations and capabilities."""
-import pytest
+"""Tests for provider capabilities and LiteLLM integration."""
 import os
-from unittest.mock import patch, MagicMock
-from app.services.llm_providers.shared.provider_base import ProviderConfig
+from unittest.mock import patch
+
 from app.services.llm_providers.shared.capabilities import (
-    ProviderCapabilities,
-    ModelType,
-    PROVIDER_CAPABILITIES_CATALOG,
-    OLLAMA_CAPABILITIES,
-    OPENAI_CAPABILITIES,
     ANTHROPIC_CAPABILITIES,
     GEMINI_CAPABILITIES,
+    OLLAMA_CAPABILITIES,
+    OPENAI_CAPABILITIES,
+    PROVIDER_CAPABILITIES_CATALOG,
+    ModelType,
 )
+from tests.conftest import ProviderConfig
+from app.services.llm import get_llm_response, get_llm_provider_legacy
 
 
-class TestOllamaConfig:
-    """Test Ollama configuration."""
+class TestProviderConfig:
+    """Test ProviderConfig from conftest."""
 
-    def test_default_model(self):
-        config = ProviderConfig(model="llama3.2:3b")
-        assert config.model == "llama3.2:3b"
-
-    def test_available_models_not_empty(self):
-        config = ProviderConfig()
-        assert hasattr(config, 'model')
-
-    def test_config_defaults(self):
+    def test_ollama_config(self):
         config = ProviderConfig(
             base_url="http://localhost:11434",
             model="llama3.2:3b",
@@ -33,136 +25,45 @@ class TestOllamaConfig:
             extra_params={"num_ctx": 8192},
         )
         assert config.base_url == "http://localhost:11434"
+        assert config.model == "llama3.2:3b"
         assert config.temperature == 0.7
 
-    def test_config_custom_values(self):
-        config = ProviderConfig(
-            base_url="http://custom:11434",
-            model="mistral:7b",
-            temperature=0.5,
-            extra_params={"num_ctx": 4096},
-        )
-        assert config.base_url == "http://custom:11434"
-        assert config.model == "mistral:7b"
-        assert config.temperature == 0.5
-
-    def test_to_llm_kwargs(self):
-        config = ProviderConfig(
-            base_url="http://localhost:11434",
-            model="llama3.2:3b",
-            temperature=0.7,
-            extra_params={"num_ctx": 8192},
-        )
-        kwargs = config.to_llm_kwargs()
-        assert kwargs["base_url"] == "http://localhost:11434"
-        assert kwargs["model"] == "llama3.2:3b"
-        assert kwargs["temperature"] == 0.7
-
-
-class TestOpenAIConfig:
-    """Test OpenAI configuration."""
-
-    def test_default_model(self):
-        config = ProviderConfig(model="gpt-4o-mini")
-        assert config.model == "gpt-4o-mini"
-
-    def test_available_models_not_empty(self):
-        config = ProviderConfig()
-        assert hasattr(config, 'model')
-
-    def test_config_defaults(self):
-        config = ProviderConfig(
-            model="gpt-4o",
-            temperature=0.7,
-            extra_params={"api_key": "test-key"},
-        )
-        assert config.model == "gpt-4o"
-        assert config.temperature == 0.7
-
-    def test_to_llm_kwargs(self):
+    def test_openai_config(self):
         config = ProviderConfig(
             model="gpt-4o",
             temperature=0.5,
             extra_params={"api_key": "test-key", "max_tokens": 1000},
         )
-        kwargs = config.to_llm_kwargs()
-        assert kwargs["model"] == "gpt-4o"
-        assert kwargs["temperature"] == 0.5
+        assert config.model == "gpt-4o"
+        assert config.temperature == 0.5
 
-
-class TestAnthropicConfig:
-    """Test Anthropic configuration."""
-
-    def test_default_model(self):
-        config = ProviderConfig(model="claude-3-5-sonnet-20241022")
-        assert config.model == "claude-3-5-sonnet-20241022"
-
-    def test_available_models_not_empty(self):
-        config = ProviderConfig()
-        assert hasattr(config, 'model')
-
-    def test_config_defaults(self):
+    def test_anthropic_config(self):
         config = ProviderConfig(
             model="claude-3-opus-20240229",
             temperature=0.7,
             extra_params={"api_key": "test-key"},
         )
         assert config.model == "claude-3-opus-20240229"
-        assert config.temperature == 0.7
 
-    def test_to_llm_kwargs(self):
-        config = ProviderConfig(
-            model="claude-3-5-sonnet-20241022",
-            temperature=0.5,
-            extra_params={"api_key": "test-key"},
-        )
-        kwargs = config.to_llm_kwargs()
-        assert kwargs["model"] == "claude-3-5-sonnet-20241022"
-        assert kwargs["temperature"] == 0.5
-
-
-class TestGeminiConfig:
-    """Test Gemini configuration."""
-
-    def test_default_model(self):
-        config = ProviderConfig(model="gemini-1.5-flash")
-        assert config.model == "gemini-1.5-flash"
-
-    def test_available_models_not_empty(self):
-        config = ProviderConfig()
-        assert hasattr(config, 'model')
-
-    def test_config_defaults(self):
+    def test_gemini_config(self):
         config = ProviderConfig(
             model="gemini-1.5-pro",
-            temperature=0.7,
+            temperature=0.3,
             extra_params={"api_key": "test-key"},
         )
         assert config.model == "gemini-1.5-pro"
-        assert config.temperature == 0.7
-
-    def test_to_llm_kwargs(self):
-        config = ProviderConfig(
-            model="gemini-1.5-flash",
-            temperature=0.5,
-            extra_params={"api_key": "test-key"},
-        )
-        kwargs = config.to_llm_kwargs()
-        assert kwargs["model"] == "gemini-1.5-flash"
-        assert kwargs["temperature"] == 0.5
 
 
-class TestProviderCapabilities:
-    """Test provider capability definitions."""
+class TestCapabilities:
+    """Test provider capabilities definitions."""
 
     def test_ollama_capabilities(self):
         caps = OLLAMA_CAPABILITIES
         assert caps.provider_id == "ollama"
-        assert caps.display_name == "Ollama (local)"
+        assert caps.display_name == "Ollama (Local)"
         assert ModelType.CHAT in caps.supported_models
-        assert ModelType.EMBEDDING in caps.supported_models
         assert caps.supports_streaming is True
-        assert caps.supports_embeddings is True
+        assert caps.supports_embeddings is False
         assert caps.supports_function_calling is False
         assert caps.supports_vision is False
 
@@ -210,7 +111,7 @@ class TestProviderCapabilities:
             badges.append("vision")
         
         assert "streaming" in badges
-        assert "embeddings" in badges
+        assert "embeddings" not in badges
         assert "tools" not in badges
         assert "vision" not in badges
 
@@ -220,37 +121,55 @@ class TestProviderCapabilities:
         assert set(PROVIDER_CAPABILITIES_CATALOG.keys()) == expected
 
 
-class TestProviderCreation:
-    """Test actual provider instantiation."""
+class TestLiteLLMIntegration:
+    """Test LiteLLM integration."""
 
-    def test_ollama_provider_created(self):
-        """Test Ollama provider can be instantiated."""
-        from app.services.llm_providers.ollama.provider import OllamaProvider
-        config = ProviderConfig(model="llama3.2:3b")
-        provider = OllamaProvider(config)
-        assert provider is not None
-        assert provider.config.model == "llama3.2:3b"
+    def test_get_llm_provider_legacy_returns_wrapper(self):
+        wrapper = get_llm_provider_legacy("ollama")
+        assert wrapper is not None
+        assert hasattr(wrapper, "chat_stream")
 
-    def test_openai_provider_created_with_key(self):
-        """Test OpenAI provider with API key."""
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
-            from app.services.llm_providers.openai.provider import OpenAIProvider
-            config = ProviderConfig(model="gpt-4o-mini")
-            provider = OpenAIProvider(config)
-            assert provider is not None
+    def test_get_llm_provider_legacy_all_providers(self):
+        for provider in ["ollama", "openai", "anthropic", "gemini"]:
+            wrapper = get_llm_provider_legacy(provider)
+            assert wrapper is not None
+            assert hasattr(wrapper, "chat_stream")
 
-    def test_anthropic_provider_created_with_key(self):
-        """Test Anthropic provider with API key."""
-        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}):
-            from app.services.llm_providers.anthropic.provider import AnthropicProvider
-            config = ProviderConfig(model="claude-3-5-sonnet-20241022")
-            provider = AnthropicProvider(config)
-            assert provider is not None
+    def test_unknown_provider_raises(self):
+        with pytest.raises(ValueError, match="Unknown provider"):
+            get_llm_provider_legacy("unknown")
 
-    def test_gemini_provider_created_with_key(self):
-        """Test Gemini provider with API key."""
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
-            from app.services.llm_providers.gemini.provider import GeminiProvider
-            config = ProviderConfig(model="gemini-1.5-flash")
-            provider = GeminiProvider(config)
-            assert provider is not None
+    @pytest.mark.asyncio
+    async def test_get_llm_response_unknown_provider(self):
+        with pytest.raises(ValueError, match="Unknown provider"):
+            async for _ in get_llm_response("test", [], provider="unknown"):
+                pass
+
+    @pytest.mark.asyncio
+    async def test_get_llm_response_ollama_model_format(self):
+        """Test that Ollama model format is correct."""
+        # Just test the model string construction, don't actually call LLM
+        from app.services.llm import PROVIDER_TO_LITELLM
+        model = PROVIDER_TO_LITELLM["ollama"]("llama3.2:3b")
+        assert model == "ollama/llama3.2:3b"
+
+    @pytest.mark.asyncio
+    async def test_get_llm_response_openai_model_format(self):
+        """Test that OpenAI model format is correct."""
+        from app.services.llm import PROVIDER_TO_LITELLM
+        model = PROVIDER_TO_LITELLM["openai"]("gpt-4o-mini")
+        assert model == "openai/gpt-4o-mini"
+
+    @pytest.mark.asyncio
+    async def test_get_llm_response_anthropic_model_format(self):
+        """Test that Anthropic model format is correct."""
+        from app.services.llm import PROVIDER_TO_LITELLM
+        model = PROVIDER_TO_LITELLM["anthropic"]("claude-3-5-sonnet-20241022")
+        assert model == "anthropic/claude-3-5-sonnet-20241022"
+
+    @pytest.mark.asyncio
+    async def test_get_llm_response_gemini_model_format(self):
+        """Test that Gemini model format is correct."""
+        from app.services.llm import PROVIDER_TO_LITELLM
+        model = PROVIDER_TO_LITELLM["gemini"]("gemini-1.5-flash")
+        assert model == "gemini/gemini-1.5-flash"

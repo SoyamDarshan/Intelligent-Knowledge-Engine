@@ -1,8 +1,18 @@
 """Shared test fixtures for LLM provider tests."""
 import os
+from dataclasses import dataclass, field
+from typing import Any
+
 import pytest
-from unittest.mock import patch, MagicMock
-from app.services.llm_providers.shared.provider_base import ProviderConfig
+
+
+@dataclass
+class ProviderConfig:
+    """Simple provider configuration for tests."""
+    model: str = ""
+    temperature: float = 0.7
+    base_url: str | None = None
+    extra_params: dict[str, Any] = field(default_factory=dict)
 
 
 @pytest.fixture

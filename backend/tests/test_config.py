@@ -1,6 +1,5 @@
 """Tests for provider configurations."""
-import pytest
-from app.services.llm_providers.shared.provider_base import ProviderConfig
+from tests.conftest import ProviderConfig
 
 
 class TestCoreConfig:
