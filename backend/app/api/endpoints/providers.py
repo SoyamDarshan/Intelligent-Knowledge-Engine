@@ -1,9 +1,6 @@
 """Provider management endpoints."""
-from fastapi import APIRouter, HTTPException, Query
-from typing import Optional
-from app.services.llm import get_provider_catalog, get_llm_provider
-from app.services.llm_providers.shared.factory import list_provider_catalog
-from app.services.llm_providers.shared.capabilities import PROVIDER_CAPABILITIES_CATALOG
+from app.services.llm_providers.shared import list_provider_catalog, PROVIDER_CAPABILITIES_CATALOG
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter()
 
