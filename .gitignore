@@ -63,6 +63,8 @@ htmlcov/
 .hypothesis/
 .mypy_cache/
 backend/.mypy_cache/
+.ruff_cache/
+backend/.ruff_cache/
 
 # Local dev files
 *.md
