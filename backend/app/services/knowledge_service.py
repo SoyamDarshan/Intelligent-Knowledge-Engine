@@ -24,8 +24,8 @@ class KnowledgeService:
         self,
         query: str,
         collection: str = "documents",
-        limit: int = 5,
-        score_threshold: float = 0.5,
+        limit: int | None = None,
+        score_threshold: float | None = None,
     ) -> list[dict[str, Any]]:
         """Search the knowledge base."""
         results = await vector_store.search(
