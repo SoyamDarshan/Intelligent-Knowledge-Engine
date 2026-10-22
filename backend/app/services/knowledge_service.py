@@ -10,7 +10,7 @@ class KnowledgeService:
     """High-level service for knowledge management."""
 
     async def ingest(
-        self, documents: list[dict[str, Any]], collection: str = "documents"
+        self, documents: list[dict[str, Any]], collection: str | None = None
     ) -> dict[str, Any]:
         """Ingest documents into the knowledge base."""
         result = await ingest_documents(documents, collection)
@@ -23,7 +23,7 @@ class KnowledgeService:
     async def search(
         self,
         query: str,
-        collection: str = "documents",
+        collection: str | None = None,
         limit: int | None = None,
         score_threshold: float | None = None,
     ) -> list[dict[str, Any]]:
@@ -33,7 +33,7 @@ class KnowledgeService:
         )
         return results
 
-    async def get_stats(self, collection: str = "documents") -> dict[str, Any]:
+    async def get_stats(self, collection: str | None = None) -> dict[str, Any]:
         """Get collection statistics."""
         return await vector_store.get_collection_stats(collection)
 

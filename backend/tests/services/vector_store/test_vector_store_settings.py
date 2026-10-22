@@ -162,7 +162,7 @@ class TestSearchDefaults:
 
 class TestKnowledgeServiceSearch:
     @pytest.mark.asyncio
-    async def test_it_passes_no_limit_so_the_settings_apply(self, monkeypatch):
+    async def test_it_passes_no_limit_or_collection_so_the_settings_apply(self, monkeypatch):
         calls = []
 
         class FakeStore:
@@ -174,4 +174,4 @@ class TestKnowledgeServiceSearch:
 
         await knowledge_module.knowledge_service.search("question")
 
-        assert calls == [{"collection": "documents", "limit": None, "score_threshold": None}]
+        assert calls == [{"collection": None, "limit": None, "score_threshold": None}]
