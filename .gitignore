@@ -69,6 +69,7 @@ backend/.ruff_cache/
 # Local dev files
 *.md
 !README.md
+!AGENTS.md
 .tasklist.json
 .cursor/
 .codex/
