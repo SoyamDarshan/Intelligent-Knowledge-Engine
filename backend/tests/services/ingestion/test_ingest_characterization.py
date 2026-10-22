@@ -1,7 +1,9 @@
-"""Characterization tests: what ingestion does today, before any refactor.
+"""Characterization tests: what ingestion does, pinned so refactors cannot change it silently.
 
-These pin the current behaviour so the chunking and settings work can be shown
-not to change it. They use a fake vector store, so no Qdrant or Ollama is needed.
+Written before the chunking refactor. Where the refactor deliberately changed behaviour the
+tests were updated in the same commit: stored chunks now also carry section_id, heading and
+chunk_index, and the document-list path follows the configured chunker instead of always
+cutting 1,000 characters. They use a fake vector store, so no Qdrant or Ollama is needed.
 """
 
 import pytest
@@ -12,23 +14,6 @@ from app.services.ingestion import ingest_documents, ingestion_service
 from app.services.knowledge_service import knowledge_service
 
 UPLOAD_CHUNK_LIMIT = 4000  # LangChain's default recursive splitter size
-
-
-class FakeVectorStore:
-    """Records what would have been embedded and stored."""
-
-    def __init__(self):
-        self.stored = []
-
-    async def embed_and_store(self, text, meta, collection=None):
-        self.stored.append({"text": text, "meta": meta, "collection": collection})
-
-
-@pytest.fixture
-def store(monkeypatch):
-    fake = FakeVectorStore()
-    monkeypatch.setattr(ingestion_module, "vector_store", fake)
-    return fake
 
 
 class TestUploadPath:
@@ -42,8 +27,18 @@ class TestUploadPath:
         count = await ingestion_service.process_file_path(str(path), "note.txt")
 
         assert count == 1
-        assert store.stored == [
-            {"text": "short note", "meta": {"source": "note.txt", "page": 0}, "collection": None}
+        assert [(s["text"], s["meta"], s["collection"]) for s in store.stored] == [
+            (
+                "short note",
+                {
+                    "source": "note.txt",
+                    "page": 0,
+                    "section_id": "note.txt:p0:s0",
+                    "heading": "",
+                    "chunk_index": 0,
+                },
+                None,
+            )
         ]
 
     @pytest.mark.asyncio
@@ -58,6 +53,7 @@ class TestUploadPath:
         assert [len(s["text"]) <= UPLOAD_CHUNK_LIMIT for s in store.stored] == [True] * 3
         assert {s["meta"]["source"] for s in store.stored} == {"long.txt"}
         assert {s["meta"]["page"] for s in store.stored} == {0}
+        assert [s["meta"]["chunk_index"] for s in store.stored] == [0, 1, 2]
 
     @pytest.mark.asyncio
     async def test_pdf_filename_uses_the_pdf_loader_and_keeps_page_numbers(
@@ -67,7 +63,7 @@ class TestUploadPath:
             def __init__(self, file_path):
                 self.file_path = file_path
 
-            def load_and_split(self):
+            def load(self):
                 return [
                     Document(page_content="first page", metadata={"page": 0}),
                     Document(page_content="second page", metadata={"page": 1}),
@@ -78,9 +74,9 @@ class TestUploadPath:
         count = await ingestion_service.process_file_path(str(tmp_path / "a.pdf"), "a.pdf")
 
         assert count == 2
-        assert [(s["text"], s["meta"]) for s in store.stored] == [
-            ("first page", {"source": "a.pdf", "page": 0}),
-            ("second page", {"source": "a.pdf", "page": 1}),
+        assert [(s["text"], s["meta"]["source"], s["meta"]["page"]) for s in store.stored] == [
+            ("first page", "a.pdf", 0),
+            ("second page", "a.pdf", 1),
         ]
 
     @pytest.mark.asyncio
@@ -97,19 +93,33 @@ class TestDocumentListPath:
     """ingest_documents: fixed 1,000-character slices, used by KnowledgeService."""
 
     @pytest.mark.asyncio
-    async def test_2500_characters_become_1000_1000_500(self, store):
+    async def test_the_old_1000_character_slicing_is_reproduced_by_configuration(
+        self, store, configure
+    ):
+        configure(CHUNKING_STRATEGY="fixed", CHUNKING_MAX_CHARS="1000", CHUNKING_OVERLAP_CHARS="0")
+
         result = await ingest_documents([{"content": "x" * 2500, "source": "a.md", "page": 3}])
 
         assert result == {"status": "success", "chunks_created": 3}
         assert [len(s["text"]) for s in store.stored] == [1000, 1000, 500]
         assert "".join(s["text"] for s in store.stored) == "x" * 2500
-        assert all(s["meta"] == {"source": "a.md", "page": 3} for s in store.stored)
+        assert all((s["meta"]["source"], s["meta"]["page"]) == ("a.md", 3) for s in store.stored)
+
+    @pytest.mark.asyncio
+    async def test_by_default_the_configured_recursive_chunker_is_used(self, store):
+        result = await ingest_documents([{"content": "x" * 2500, "source": "a.md", "page": 3}])
+
+        assert result == {"status": "success", "chunks_created": 1}
+        assert len(store.stored[0]["text"]) == 2500
 
     @pytest.mark.asyncio
     async def test_missing_source_and_page_get_defaults(self, store):
         await ingest_documents([{"content": "hello"}])
 
-        assert store.stored[0]["meta"] == {"source": "unknown", "page": 0}
+        assert (store.stored[0]["meta"]["source"], store.stored[0]["meta"]["page"]) == (
+            "unknown",
+            0,
+        )
 
     @pytest.mark.asyncio
     async def test_empty_content_creates_no_chunks(self, store):
@@ -130,4 +140,4 @@ class TestDocumentListPath:
 
         result = await knowledge_service.ingest(docs)
 
-        assert result == {"status": "success", "documents_processed": 2, "chunks_created": 3}
+        assert result == {"status": "success", "documents_processed": 2, "chunks_created": 2}
