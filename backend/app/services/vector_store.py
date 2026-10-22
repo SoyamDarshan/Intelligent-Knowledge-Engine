@@ -25,7 +25,14 @@ class VectorStoreService:
                 ),
             )
 
-    async def embed_and_store(self, text: str, meta: dict, collection: str | None = None):
+    async def embed_and_store(
+        self,
+        text: str,
+        meta: dict,
+        collection: str | None = None,
+        point_id: str | None = None,
+    ):
+        """Embed ``text`` and store it. A given ``point_id`` replaces any point already using it."""
         collection = collection or settings.vector_store.collection
         import uuid
 
@@ -36,9 +43,29 @@ class VectorStoreService:
             collection_name=collection,
             points=[
                 models.PointStruct(
-                    id=uuid.uuid4().hex, vector=vector, payload={"content": text, **meta}
+                    id=point_id or uuid.uuid4().hex,
+                    vector=vector,
+                    payload={"content": text, **meta},
                 )
             ],
+        )
+
+    async def delete_source_except(
+        self, source: str, keep_ids: list[str], collection: str | None = None
+    ) -> None:
+        """Delete every point of ``source`` whose id is not in ``keep_ids``.
+
+        Used after re-ingesting a source: its fresh chunks are stored first, then whatever an
+        earlier ingestion left behind is removed, so a failure never leaves the source empty.
+        """
+        collection = collection or settings.vector_store.collection
+        self.ensure_collection(collection)
+        stale = models.Filter(
+            must=[models.FieldCondition(key="source", match=models.MatchValue(value=source))],
+            must_not=[models.HasIdCondition(has_id=list(keep_ids))] if keep_ids else None,
+        )
+        self.client.delete(
+            collection_name=collection, points_selector=models.FilterSelector(filter=stale)
         )
 
     async def search(
