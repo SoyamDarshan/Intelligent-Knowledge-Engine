@@ -190,7 +190,7 @@ def test_command_output_and_exit_codes(monkeypatch, tmp_path, library, capsys):
     capsys.readouterr()
     assert cli.main(["search", "token bucket", "--limit", "1"]) == cli.OK
     [passage] = json.loads(capsys.readouterr().out)
-    assert list(passage) == ["book", "year", "page", "page_end", "score", "text"]
+    assert list(passage) == ["book", "year", "page", "page_end", "score", "text", "figure_page"]
     assert cli.main(["books"]) == cli.OK
     assert [b["book"] for b in json.loads(capsys.readouterr().out)] == ["Limits", "Scan", "Trees"]
     with pytest.raises(SystemExit) as stop:

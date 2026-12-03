@@ -86,7 +86,9 @@ Every chunk carries `section_id` (`<source>:p<page>:s<ordinal>`), `heading` and 
 
 ## Book store
 
-`python backend/ike.py ingest|search|books|remove|update` loads books and searches them; code in `app/services/bookstore/` and `app/cli/`. Its output is a contract with Study Coach: `docs/book-store.md`. It has its own Qdrant collection and keeps the text in `books.db` under `BOOKS_DATA_DIR`, with a copy of the vectors so a lost Qdrant volume needs no re-embedding. Changing its model, piece size or text extraction means loading every book again.
+`python backend/ike.py ingest|search|books|remove|update|figures|page-image` loads books and searches them; code in `app/services/bookstore/` and `app/cli/`. Its output is a contract with Study Coach: `docs/book-store.md`. It has its own Qdrant collection and keeps the text in `books.db` under `BOOKS_DATA_DIR`, with a copy of the vectors so a lost Qdrant volume needs no re-embedding. Figure descriptions
+(`app/services/bookstore/figures/`) are pieces with a negative position: search uses them to
+find a page and returns that page's own text. Changing its model, piece size or text extraction means loading every book again.
 
 ## Testing
 

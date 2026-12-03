@@ -13,6 +13,8 @@ python <repo>/backend/ike.py search "<topic>" [--limit 1-10] [--book <part of na
 python <repo>/backend/ike.py books
 python <repo>/backend/ike.py remove "<book name or full path>"
 python <repo>/backend/ike.py update "<book name or full path>" <new file>
+python <repo>/backend/ike.py figures [--book "<name or full path>"] [--model <vision model>]
+python <repo>/backend/ike.py page-image "<book name or full path>" <page>
 ```
 
 stdout is one JSON value in UTF-8. Progress and error messages go to stderr. A `.env` file in
@@ -27,6 +29,7 @@ Python 3.12.4 or later. The commands need only these, from `backend/`:
 uv venv .venv
 uv pip install -p .venv pymupdf==2.2 qdrant-client==1.7.0 httpx==0.26.0 pydantic==2.7.4 pydantic-settings==2.1.0 langchain==0.1.0
 ollama pull embeddinggemma
+ollama pull qwen3.5:9b      # only for `figures`
 docker compose up -d qdrant
 ```
 
@@ -50,7 +53,7 @@ A list, best first, `[]` when nothing matches:
 
 ```json
 [{"book": "Designing Data-Intensive Applications", "year": 2017, "page": 41, "page_end": 43,
-  "score": 0.03227, "text": "..."}]
+  "score": 0.03227, "text": "...", "figure_page": null}]
 ```
 
 | Field | Type | Meaning |
@@ -61,6 +64,7 @@ A list, best first, `[]` when nothing matches:
 | `page_end` | integer | PDF page where `text` ends; a quote may be on any page in the range |
 | `score` | number | Rank fusion score; only for ordering, not comparable between queries |
 | `text` | string | A section, or the matching part of a long one |
+| `figure_page` | integer or null | A figure on this PDF page matched. `text` is the page's own text, not a description of the figure: get the picture with `page-image` and read it |
 
 Default `--limit` is 5, at most 10. Fewer results come back when the total text would pass
 `BOOKS_RESULT_CHARS` (16000). Without `--book`, at most 2 results come from one book.
@@ -75,7 +79,7 @@ even if some words match.
 [{"book": "name", "year": null, "pages": 300, "passages": 812}]
 ```
 
-`passages` counts the small indexed pieces. A book with `0` had no extractable text.
+`passages` counts the small indexed pieces. Figure descriptions are counted too. A book with `0` had no extractable text.
 
 ## `ingest`
 
@@ -107,3 +111,24 @@ its folder loads (and embeds) it again; move or delete the file to keep it out.
 The `ingest` report plus `"removed": "old name"`, or `null` when the old book was kept: the new
 file failed, had no text, or is the same book. The new file is loaded before the old one goes.
 For a file changed in place, plain `ingest` is enough.
+
+## `figures`
+
+```json
+{"described": 12, "no_figure": 1, "failed": [], "missing_files": []}
+```
+
+Looks at each PDF page that seems to hold a figure, has a local vision model describe it, and
+indexes the description so `search` can find the page. Each page is looked at once; run it
+again after loading books, and it continues where it stopped. About 2 seconds a page on a
+12 GB graphics card. Descriptions get some connections wrong, so no command returns them.
+`failed` items have `file`, `page` and `error`, are retried next run, and give exit code 1.
+
+## `page-image`
+
+```json
+{"book": "name", "page": 41, "image": "full path of a PNG"}
+```
+
+Saves that PDF page under `BOOKS_DATA_DIR/pages`. Exit code 2 for an unknown book, a page
+out of range, a missing file or a book that is not a PDF. Needs neither Ollama nor Qdrant.

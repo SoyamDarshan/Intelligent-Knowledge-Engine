@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS pieces (
     id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL, position INTEGER NOT NULL,
     page INTEGER NOT NULL, section INTEGER NOT NULL, text TEXT NOT NULL,
     heading TEXT NOT NULL, label TEXT NOT NULL, vector BLOB);
+CREATE TABLE IF NOT EXISTS figure_pages (
+    book_id INTEGER NOT NULL, page INTEGER NOT NULL, PRIMARY KEY (book_id, page));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS pieces_book ON pieces (book_id, position);
 CREATE VIRTUAL TABLE IF NOT EXISTS pieces_fts USING fts5(
@@ -46,6 +48,15 @@ class StoredPiece:
     page: int
     section: int
     text: str
+
+    @property
+    def is_figure(self) -> bool:
+        return self.position < 0
+
+
+# A figure description is a piece with a negative position, far below any text piece's
+# neighbourhood, and its own section, so it never appears inside a passage.
+_FIGURE_BASE = -1_000_000
 
 
 _BOOK_SELECT = """SELECT b.id, b.path, b.name, b.hash, b.year, b.pages,
@@ -91,6 +102,7 @@ class Catalog:
                 (record.id,),
             )
             self._db.execute("DELETE FROM pieces WHERE book_id = ?", (record.id,))
+            self._db.execute("DELETE FROM figure_pages WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM books WHERE id = ?", (record.id,))
 
     def compact(self) -> None:
@@ -136,6 +148,39 @@ class Catalog:
                 )
                 ids.append(piece_id)
         return book_id, ids
+
+    def figure_pages_seen(self, book_id: int) -> set[int]:
+        rows = self._db.execute("SELECT page FROM figure_pages WHERE book_id = ?", (book_id,))
+        return {row[0] for row in rows}
+
+    def add_figure(
+        self, book_id: int, page: int, text: str | None, vector: list[float] | None
+    ) -> int | None:
+        """Mark a page as looked at, storing its description if it has a figure."""
+        with self._db:
+            self._db.execute("INSERT INTO figure_pages VALUES (?, ?)", (book_id, page))
+            if text is None or vector is None:
+                return None
+            cursor = self._db.execute(
+                "INSERT INTO pieces (book_id, position, page, section, text, heading, label, "
+                "vector) VALUES (?, ?, ?, ?, ?, '', '', ?)",
+                (book_id, _FIGURE_BASE - page, page, -page, text, array("f", vector).tobytes()),
+            )
+            piece_id = int(cursor.lastrowid or 0)
+            self._db.execute("INSERT INTO pieces_fts (rowid, text) VALUES (?, ?)", (piece_id, text))
+        return piece_id
+
+    def text_on_page(self, book_id: int, page: int) -> list[StoredPiece]:
+        """The text pieces starting on a page, else the one running onto it."""
+        where = f"{_PIECE_SELECT} WHERE book_id = ? AND position >= 0"
+        rows = self._db.execute(f"{where} AND page = ? ORDER BY position", (book_id, page))
+        found = [StoredPiece(*row) for row in rows]
+        if found:
+            return found
+        row = self._db.execute(
+            f"{where} AND page < ? ORDER BY position DESC LIMIT 1", (book_id, page)
+        ).fetchone()
+        return [StoredPiece(*row)] if row else []
 
     def save_vectors(self, ids: list[int], vectors: list[list[float]]) -> None:
         with self._db:

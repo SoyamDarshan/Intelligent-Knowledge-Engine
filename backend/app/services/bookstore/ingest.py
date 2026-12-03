@@ -28,6 +28,18 @@ def check_model(catalog: Catalog, index: BookIndex) -> None:
         )
 
 
+def find_book(catalog: Catalog, name: str) -> BookRecord:
+    """The one book with this name (ignoring case) or this full path."""
+    wanted = name.casefold()
+    found = [b for b in catalog.books() if wanted in (b.name.casefold(), b.path.casefold())]
+    if not found:
+        raise BookNotFound(f"no loaded book is called {name!r}; see the books command")
+    if len(found) > 1:
+        paths = ", ".join(b.path for b in found)
+        raise BookNotFound(f"several books are called {name!r}; give the full path: {paths}")
+    return found[0]
+
+
 @dataclass
 class Report:
     loaded: list[str] = field(default_factory=list)
@@ -150,22 +162,9 @@ class Ingestor:
             self._catalog.compact()
             self._removed = False
 
-    def find(self, name: str) -> BookRecord:
-        """The one book with this name (ignoring case) or this full path."""
-        wanted = name.casefold()
-        found = [
-            b for b in self._catalog.books() if wanted in (b.name.casefold(), b.path.casefold())
-        ]
-        if not found:
-            raise BookNotFound(f"no loaded book is called {name!r}; see the books command")
-        if len(found) > 1:
-            paths = ", ".join(b.path for b in found)
-            raise BookNotFound(f"several books are called {name!r}; give the full path: {paths}")
-        return found[0]
-
     def remove(self, name: str) -> BookRecord:
         """Take a book out of the store. The file itself is not touched."""
-        record = self.find(name)
+        record = find_book(self._catalog, name)
         self._index.ensure()
         self._forget(record.path)
         self._compact_if_removed()
@@ -173,7 +172,7 @@ class Ingestor:
 
     def update(self, name: str, file: Path) -> tuple[Report, str | None]:
         """Load ``file`` in place of a book, which stays unless the new one is searchable."""
-        old = self.find(name)
+        old = find_book(self._catalog, name)
         if not file.is_file():
             raise FileNotFoundError(f"no such file: {file}")
         if file.suffix.lower() not in SUFFIXES:

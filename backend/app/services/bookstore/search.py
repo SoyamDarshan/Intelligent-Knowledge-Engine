@@ -1,6 +1,6 @@
 """Find small pieces by meaning and by keyword, then return the sections around them."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.services.bookstore.catalog import BookRecord, Catalog, StoredPiece
 from app.services.bookstore.errors import StoreUnavailable
@@ -21,6 +21,16 @@ class Passage:
     page_end: int
     score: float
     text: str
+    figure_page: int | None = None  # a figure on this page matched: look at the page itself
+
+
+def _flag(results: list[Passage], book: str, page: int) -> None:
+    """Mark the passage already returned that covers a matching figure's page."""
+    for number, passage in enumerate(results):
+        if passage.book == book and passage.page <= page <= passage.page_end:
+            if passage.figure_page is None:
+                results[number] = replace(passage, figure_page=page)
+            return
 
 
 def fuse(rankings: list[list[int]]) -> list[tuple[int, float]]:
@@ -102,15 +112,18 @@ class Searcher:
             hit = self._catalog.piece(piece_id)
             if hit is None or hit.id in covered:
                 continue
-            if diversify and per_book.get(hit.book_id, 0) >= PER_BOOK:
-                continue
-            section = self._catalog.section(hit.book_id, hit.section)
-            chosen = _around_hit(section, hit.id, self._section_chars)
-            if around:
+            figure_page = hit.page if hit.is_figure else None
+            chosen = self._passage_pieces(hit)
+            if chosen and around:
                 chosen = self._catalog.span(
                     hit.book_id, chosen[0].position - around, chosen[-1].position + around
                 )
             chosen = [p for p in chosen if p.id not in covered]
+            if figure_page is not None and not chosen:
+                _flag(results, books[hit.book_id].name, figure_page)
+                continue
+            if diversify and per_book.get(hit.book_id, 0) >= PER_BOOK:
+                continue
             text = "\n".join(p.text for p in chosen)
             if results and used + len(text) > self._result_chars:
                 break
@@ -119,5 +132,17 @@ class Searcher:
             per_book[hit.book_id] = per_book.get(hit.book_id, 0) + 1
             record = books[hit.book_id]
             first, last = chosen[0].page, chosen[-1].page
-            results.append(Passage(record.name, record.year, first, last, round(score, 5), text))
+            if figure_page is not None:
+                first, last = min(first, figure_page), max(last, figure_page)
+            results.append(
+                Passage(record.name, record.year, first, last, round(score, 5), text, figure_page)
+            )
         return results
+
+    def _passage_pieces(self, hit: StoredPiece) -> list[StoredPiece]:
+        """The book's own text for a match; a figure description is never returned."""
+        if not hit.is_figure:
+            section = self._catalog.section(hit.book_id, hit.section)
+            return _around_hit(section, hit.id, self._section_chars)
+        on_page = self._catalog.text_on_page(hit.book_id, hit.page)
+        return _around_hit(on_page, on_page[0].id, self._section_chars) if on_page else []
