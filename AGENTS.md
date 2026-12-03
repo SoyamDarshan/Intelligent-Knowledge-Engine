@@ -114,7 +114,9 @@ Rules:
 Run `python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
 embedding model, its prompts, piece or section sizes, text extraction or ranking. It needs the
 real books loaded, Qdrant and Ollama, and compares with `backend/evals/baseline-<mode>.json`;
-`--save` replaces the baseline. To try a change that needs re-embedding, set `BOOKS_COLLECTION`
+`--save` replaces the baseline. The `figure` questions ask about a diagram on one page; they
+measure finding that page, not whether a description of the diagram is right. To try a change
+that needs re-embedding, set `BOOKS_COLLECTION`
 and `BOOKS_DATA_DIR` to new values, `ingest` there, and run the eval with the same values, so
 the working store is not touched. The prompts are `_FORMATS` in
 `app/services/bookstore/vectors.py`; a changed document format needs a new store.
