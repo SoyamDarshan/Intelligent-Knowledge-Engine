@@ -93,7 +93,8 @@ every run. A failed file is retried on the next run.
 {"removed": "name", "passages_removed": 812}
 ```
 
-Deletes the book's text, keywords and vectors. The file is not touched, so a later `ingest` of
+Deletes the book's text, keywords and vectors, compacts `books.db`, and leaves Qdrant to purge
+the deleted vectors in the background (also after a file is replaced). The file is not touched, so a later `ingest` of
 its folder loads (and embeds) it again; move or delete the file to keep it out.
 
 ## `update`

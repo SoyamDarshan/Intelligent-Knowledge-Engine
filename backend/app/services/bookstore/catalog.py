@@ -93,6 +93,12 @@ class Catalog:
             self._db.execute("DELETE FROM pieces WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM books WHERE id = ?", (record.id,))
 
+    def compact(self) -> None:
+        """Rewrite the keyword index and the file so removed text does not linger on disk."""
+        with self._db:
+            self._db.execute("INSERT INTO pieces_fts (pieces_fts) VALUES ('optimize')")
+        self._db.execute("VACUUM")
+
     def add(
         self,
         path: str,

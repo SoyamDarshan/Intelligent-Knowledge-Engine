@@ -66,6 +66,7 @@ class Ingestor:
         self._index = index
         self._piece_chars = piece_chars
         self._progress = progress
+        self._removed = False
 
     def run(self, folders: Iterable[Path]) -> Report:
         files = find_files(folders)
@@ -81,6 +82,7 @@ class Ingestor:
             except Exception as error:  # one bad file must not stop the run
                 message = f"{type(error).__name__}: {error}"
                 report.failed.append({"file": str(path), "error": message})
+        self._compact_if_removed()
         return report
 
     def _load(self, path: Path, report: Report) -> None:
@@ -134,6 +136,12 @@ class Ingestor:
         if record is not None:
             self._index.delete_book(record.id)
             self._catalog.remove(path)
+            self._removed = True
+
+    def _compact_if_removed(self) -> None:
+        if self._removed:
+            self._catalog.compact()
+            self._removed = False
 
     def find(self, name: str) -> BookRecord:
         """The one book with this name (ignoring case) or this full path."""
@@ -153,6 +161,7 @@ class Ingestor:
         record = self.find(name)
         self._index.ensure()
         self._forget(record.path)
+        self._compact_if_removed()
         return record
 
     def update(self, name: str, file: Path) -> tuple[Report, str | None]:
@@ -169,4 +178,5 @@ class Ingestor:
         if new is None or new.passages == 0 or new.id == old.id or report.failed:
             return report, None
         self._forget(old.path)
+        self._compact_if_removed()
         return report, old.name

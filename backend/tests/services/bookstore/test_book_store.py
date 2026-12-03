@@ -228,3 +228,12 @@ def test_update_replaces_a_book_only_when_the_new_one_has_text(catalog, library,
     assert report.loaded == ["Trees 2nd"] and removed == "Trees"
     names = [b.name for b in catalog.books()]
     assert "Trees" not in names and "Trees 2nd" in names
+
+
+def test_removed_text_does_not_linger_in_the_database_file(catalog, library, tmp_path):
+    index = FakeIndex()
+    ingest(catalog, index, library)
+
+    Ingestor(catalog, index, 100).remove("Trees")
+
+    assert b"btree" not in (tmp_path / "data" / "books.db").read_bytes()

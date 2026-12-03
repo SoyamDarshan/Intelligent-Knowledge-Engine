@@ -66,13 +66,20 @@ class VectorIndex:
             return any(c.name == self._config.collection for c in found)
 
     def ensure(self) -> None:
-        if self.exists():
-            return
-        with _reach("creating the Qdrant collection"):
-            self._client.create_collection(
+        if not self.exists():
+            with _reach("creating the Qdrant collection"):
+                self._client.create_collection(
+                    collection_name=self._config.collection,
+                    vectors_config=models.VectorParams(
+                        size=self._config.embedding_dimension, distance=models.Distance.COSINE
+                    ),
+                )
+        with _reach("setting the Qdrant clean-up threshold"):
+            # By default deleted vectors stay on disk until a fifth of a segment is deleted.
+            self._client.update_collection(
                 collection_name=self._config.collection,
-                vectors_config=models.VectorParams(
-                    size=self._config.embedding_dimension, distance=models.Distance.COSINE
+                optimizer_config=models.OptimizersConfigDiff(
+                    deleted_threshold=0.001, vacuum_min_vector_number=100
                 ),
             )
 
