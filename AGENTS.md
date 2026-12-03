@@ -108,3 +108,13 @@ Rules:
 - Ask first: dependency or version changes (`requirements.txt`, `pyproject.toml`), `docker-compose.yml`, Dockerfiles, `frontend/`, CI or pre-commit configuration, environment variable names, public endpoint paths or response shapes, and Qdrant payload field names or the point id format (which need a re-ingest).
 - Never: commit `.env` files or secrets, skip hooks (`--no-verify`), push or force-push unless asked, or rewrite history.
 - Commits: `type(scope): outcome`, subject at most 72 characters, a body covering the behaviour change, the problem and the approach. One logical change per commit, together with its tests.
+
+## Retrieval eval
+
+Run `python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
+embedding model, its prompts, piece or section sizes, text extraction or ranking. It needs the
+real books loaded, Qdrant and Ollama, and compares with `backend/evals/baseline-<mode>.json`;
+`--save` replaces the baseline. To try a change that needs re-embedding, set `BOOKS_COLLECTION`
+and `BOOKS_DATA_DIR` to new values, `ingest` there, and run the eval with the same values, so
+the working store is not touched. The prompts are `_FORMATS` in
+`app/services/bookstore/vectors.py`; a changed document format needs a new store.
