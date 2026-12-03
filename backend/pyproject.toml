@@ -28,6 +28,7 @@ dependencies = [
     "anthropic==0.8.0",
     "google-generativeai==0.3.0",
     "pypdf==3.17.4",
+    "pymupdf==2.2",
     "tiktoken==0.5.2",
     "litellm>=1.70.0",
 ]

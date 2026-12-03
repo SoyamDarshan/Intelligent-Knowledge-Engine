@@ -8,6 +8,7 @@ example ``CHUNKING_MAX_CHARS=0``) stops the app at startup instead of failing la
 from dataclasses import dataclass, field
 
 from app.core.settings.app import AppSettings
+from app.core.settings.books import BooksSettings
 from app.core.settings.chunking import ChunkingSettings
 from app.core.settings.embeddings import EmbeddingSettings
 from app.core.settings.llm import LLMSettings
@@ -23,6 +24,7 @@ class Settings:
     chunking: ChunkingSettings = field(default_factory=lambda: ChunkingSettings())
     retrieval: RetrievalSettings = field(default_factory=lambda: RetrievalSettings())
     llm: LLMSettings = field(default_factory=lambda: LLMSettings())
+    books: BooksSettings = field(default_factory=lambda: BooksSettings())
 
 
 settings = Settings()

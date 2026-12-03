@@ -60,6 +60,7 @@ All configuration lives in `backend/app/core/settings/`, one module per concern,
 | chunking | `CHUNKING_STRATEGY`, `CHUNKING_MAX_CHARS`, `CHUNKING_OVERLAP_CHARS` |
 | retrieval | `RETRIEVAL_LIMIT`, `RETRIEVAL_SCORE_THRESHOLD`, `RETRIEVAL_EXPAND_SECTION` (reserved, no effect yet) |
 | LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` |
+| book store | `BOOKS_QDRANT_URL`, `BOOKS_OLLAMA_URL`, `BOOKS_COLLECTION`, `BOOKS_DATA_DIR`, `BOOKS_EMBEDDING_MODEL`, `BOOKS_EMBEDDING_DIMENSION`, `BOOKS_PIECE_CHARS`, `BOOKS_SECTION_CHARS`, `BOOKS_RESULT_CHARS`, `BOOKS_MIN_SIMILARITY`, `BOOKS_BATCH_SIZE` |
 
 - To add a setting: add a field to the right module (or a new module and a field on `Settings` in `__init__.py`), give it a default that keeps current behaviour, add validation limits, add the variable to the table above, and add tests in `backend/tests/settings/`.
 - Existing variable names are the deployment contract (docker-compose, `.env`). Do not rename them without a migration note.
@@ -82,6 +83,10 @@ To add a strategy:
 4. Document it in the list above.
 
 Every chunk carries `section_id` (`<source>:p<page>:s<ordinal>`), `heading` and `chunk_index`. Ingestion stores them in the vector payload and derives point ids from them, so changing the id format means re-ingesting. Re-ingesting a source replaces its chunks.
+
+## Book store
+
+`python backend/ike.py ingest|search|books` loads books and searches them; code in `app/services/bookstore/` and `app/cli/`. Its output is a contract with Study Coach: `docs/book-store.md`. It has its own Qdrant collection and keeps the text in `books.db` under `BOOKS_DATA_DIR`, with a copy of the vectors so a lost Qdrant volume needs no re-embedding. Changing its model, piece size or text extraction means loading every book again.
 
 ## Testing
 

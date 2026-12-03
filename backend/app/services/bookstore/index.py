@@ -1,0 +1,23 @@
+"""What ingest and search need from a vector index."""
+
+from typing import Protocol
+
+
+class BookIndex(Protocol):
+    def exists(self) -> bool: ...
+
+    def ensure(self) -> None: ...
+
+    model: str
+
+    def embed(self, title: str, texts: list[str]) -> list[list[float]]: ...
+
+    def add(self, book_id: int, ids: list[int], vectors: list[list[float]]) -> None: ...
+
+    def delete_book(self, book_id: int) -> None: ...
+
+    def count(self, book_id: int) -> int: ...
+
+    def search(
+        self, query: str, limit: int, book_ids: list[int] | None
+    ) -> list[tuple[int, float]]: ...

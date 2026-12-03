@@ -1,0 +1,86 @@
+# Book store: commands, output and exit codes
+
+Study Coach depends on this file. Change it only together with the code.
+
+## Running
+
+Run with the Python of `backend/.venv` (it holds the packages). Needs Ollama with `embeddinggemma` (for `ingest` and `search`) and a Qdrant server at
+`http://localhost:6333`. Python 3.11 or later.
+
+```
+python <repo>/backend/ike.py ingest <folder>...
+python <repo>/backend/ike.py search "<topic>" [--limit 1-10] [--book <part of name>] [--around N] [--mode hybrid|vector]
+python <repo>/backend/ike.py books
+```
+
+stdout is one JSON value in UTF-8. Progress and error messages go to stderr. A `.env` file in
+the current folder is read, as everywhere in the engine.
+
+## Setup
+
+`requirements.txt` as a whole does not resolve today, and its `pydantic==2.5.3` fails on
+Python 3.12.4 or later. The commands need only these, from `backend/`:
+
+```
+uv venv .venv
+uv pip install -p .venv pymupdf==2.2 qdrant-client==1.7.0 httpx==0.26.0 pydantic==2.7.4 pydantic-settings==2.1.0 langchain==0.1.0
+ollama pull embeddinggemma
+docker compose up -d qdrant
+```
+
+PyMuPDF is licensed AGPL; revisit that before distributing the engine or serving it to others.
+
+## Exit codes
+
+| Code | Meaning | stdout |
+|---|---|---|
+| 0 | Done. An empty list is a real result. | JSON |
+| 1 | `ingest` only: finished, but some files failed. | JSON report |
+| 2 | Wrong arguments, or an `ingest` folder does not exist. | empty |
+| 3 | Store unusable: Qdrant or Ollama down, model missing, nothing loaded, or an unexpected error. | empty |
+
+A caller must treat any code other than 0 from `search` or `books` as "no books", never as
+"nothing found".
+
+## `search`
+
+A list, best first, `[]` when nothing matches:
+
+```json
+[{"book": "Designing Data-Intensive Applications", "year": 2017, "page": 41, "page_end": 43,
+  "score": 0.03227, "text": "..."}]
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `book` | string | File name without extension |
+| `year` | integer or null | Copyright year read from the book or its file name; may be wrong |
+| `page` | integer | PDF page where `text` starts, counted from 1 (not the printed number) |
+| `page_end` | integer | PDF page where `text` ends; a quote may be on any page in the range |
+| `score` | number | Rank fusion score; only for ordering, not comparable between queries |
+| `text` | string | A section, or the matching part of a long one |
+
+Default `--limit` is 5, at most 10. Fewer results come back when the total text would pass
+`BOOKS_RESULT_CHARS` (16000). Without `--book`, at most 2 results come from one book.
+`--book` matches part of a book name, ignoring case. `--around N` adds N small pieces on each side.
+
+When no passage reaches a similarity of `BOOKS_MIN_SIMILARITY` (0.4) the result is `[]`,
+even if some words match.
+
+## `books`
+
+```json
+[{"book": "name", "year": null, "pages": 300, "passages": 812}]
+```
+
+`passages` counts the small indexed pieces. A book with `0` had no extractable text.
+
+## `ingest`
+
+```json
+{"loaded": ["name"], "skipped": ["name"], "without_text": ["name"],
+ "failed": [{"file": "full path", "error": "why"}], "passages_added": 812}
+```
+
+`without_text` includes books whose fonts extract as unreadable symbols. Unchanged files are `skipped`; a changed file replaces its passages. `without_text` is listed on
+every run. A failed file is retried on the next run.
