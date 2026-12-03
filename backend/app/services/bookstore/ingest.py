@@ -35,6 +35,8 @@ class Report:
     without_text: list[str] = field(default_factory=list)
     failed: list[dict[str, str]] = field(default_factory=list)
     passages_added: int = 0
+    # Loaded books whose file is gone. Only reported: an unplugged drive looks the same.
+    missing_files: list[dict[str, str]] = field(default_factory=list)
 
 
 def find_files(folders: Iterable[Path]) -> list[Path]:
@@ -83,6 +85,11 @@ class Ingestor:
                 message = f"{type(error).__name__}: {error}"
                 report.failed.append({"file": str(path), "error": message})
         self._compact_if_removed()
+        report.missing_files = [
+            {"book": b.name, "file": b.path}
+            for b in self._catalog.books()
+            if not Path(b.path).is_file()
+        ]
         return report
 
     def _load(self, path: Path, report: Report) -> None:
@@ -179,4 +186,5 @@ class Ingestor:
             return report, None
         self._forget(old.path)
         self._compact_if_removed()
+        report.missing_files = [m for m in report.missing_files if m["file"] != old.path]
         return report, old.name

@@ -237,3 +237,14 @@ def test_removed_text_does_not_linger_in_the_database_file(catalog, library, tmp
     Ingestor(catalog, index, 100).remove("Trees")
 
     assert b"btree" not in (tmp_path / "data" / "books.db").read_bytes()
+
+
+def test_ingest_reports_books_whose_file_is_gone_and_keeps_them(catalog, library):
+    index = FakeIndex()
+    ingest(catalog, index, library)
+    (library / "Trees.md").unlink()
+
+    report = ingest(catalog, index, library)
+
+    assert [m["book"] for m in report.missing_files] == ["Trees"]
+    assert "Trees" in [b.name for b in catalog.books()]

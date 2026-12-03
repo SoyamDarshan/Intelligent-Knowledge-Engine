@@ -81,11 +81,16 @@ even if some words match.
 
 ```json
 {"loaded": ["name"], "skipped": ["name"], "without_text": ["name"],
- "failed": [{"file": "full path", "error": "why"}], "passages_added": 812}
+ "failed": [{"file": "full path", "error": "why"}], "passages_added": 812,
+ "missing_files": [{"book": "name", "file": "full path it was loaded from"}]}
 ```
 
 `without_text` includes books whose fonts extract as unreadable symbols. Unchanged files are `skipped`; a changed file replaces its passages. `without_text` is listed on
 every run. A failed file is retried on the next run.
+
+`missing_files` lists every loaded book whose file is gone, whichever folders were given. They
+stay searchable until removed with `remove`; nothing is deleted automatically, because an
+unplugged drive looks the same as a deleted file. It does not change the exit code.
 
 ## `remove`
 
