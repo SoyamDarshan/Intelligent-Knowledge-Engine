@@ -11,6 +11,8 @@ Run with the Python of `backend/.venv` (it holds the packages). Needs Ollama wit
 python <repo>/backend/ike.py ingest <folder>...
 python <repo>/backend/ike.py search "<topic>" [--limit 1-10] [--book <part of name>] [--around N] [--mode hybrid|vector]
 python <repo>/backend/ike.py books
+python <repo>/backend/ike.py remove "<book name or full path>"
+python <repo>/backend/ike.py update "<book name or full path>" <new file>
 ```
 
 stdout is one JSON value in UTF-8. Progress and error messages go to stderr. A `.env` file in
@@ -35,8 +37,8 @@ PyMuPDF is licensed AGPL; revisit that before distributing the engine or serving
 | Code | Meaning | stdout |
 |---|---|---|
 | 0 | Done. An empty list is a real result. | JSON |
-| 1 | `ingest` only: finished, but some files failed. | JSON report |
-| 2 | Wrong arguments, or an `ingest` folder does not exist. | empty |
+| 1 | `ingest`: some files failed. `update`: the old book was kept. | JSON report |
+| 2 | Wrong arguments, a missing folder or file, or no single book of that name. | empty |
 | 3 | Store unusable: Qdrant or Ollama down, model missing, nothing loaded, or an unexpected error. | empty |
 
 A caller must treat any code other than 0 from `search` or `books` as "no books", never as
@@ -84,3 +86,18 @@ even if some words match.
 
 `without_text` includes books whose fonts extract as unreadable symbols. Unchanged files are `skipped`; a changed file replaces its passages. `without_text` is listed on
 every run. A failed file is retried on the next run.
+
+## `remove`
+
+```json
+{"removed": "name", "passages_removed": 812}
+```
+
+Deletes the book's text, keywords and vectors. The file is not touched, so a later `ingest` of
+its folder loads (and embeds) it again; move or delete the file to keep it out.
+
+## `update`
+
+The `ingest` report plus `"removed": "old name"`, or `null` when the old book was kept: the new
+file failed, had no text, or is the same book. The new file is loaded before the old one goes.
+For a file changed in place, plain `ingest` is enough.

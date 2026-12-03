@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from itertools import groupby
 from pathlib import Path
 
-from app.services.bookstore.catalog import Catalog
-from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.catalog import BookRecord, Catalog
+from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.extract import SUFFIXES, read_book
 from app.services.bookstore.index import BookIndex
 from app.services.bookstore.pieces import make_pieces
@@ -134,3 +134,39 @@ class Ingestor:
         if record is not None:
             self._index.delete_book(record.id)
             self._catalog.remove(path)
+
+    def find(self, name: str) -> BookRecord:
+        """The one book with this name (ignoring case) or this full path."""
+        wanted = name.casefold()
+        found = [
+            b for b in self._catalog.books() if wanted in (b.name.casefold(), b.path.casefold())
+        ]
+        if not found:
+            raise BookNotFound(f"no loaded book is called {name!r}; see the books command")
+        if len(found) > 1:
+            paths = ", ".join(b.path for b in found)
+            raise BookNotFound(f"several books are called {name!r}; give the full path: {paths}")
+        return found[0]
+
+    def remove(self, name: str) -> BookRecord:
+        """Take a book out of the store. The file itself is not touched."""
+        record = self.find(name)
+        self._index.ensure()
+        self._forget(record.path)
+        return record
+
+    def update(self, name: str, file: Path) -> tuple[Report, str | None]:
+        """Load ``file`` in place of a book, which stays unless the new one is searchable."""
+        old = self.find(name)
+        if not file.is_file():
+            raise FileNotFoundError(f"no such file: {file}")
+        if file.suffix.lower() not in SUFFIXES:
+            raise BookNotFound(f"not a PDF or text file: {file}")
+        report = self.run([file])
+        new = self._catalog.book_by_path(str(file.resolve()))
+        if new is None:  # the same content may already be loaded from another path
+            new = self._catalog.book_by_hash(_digest(file))
+        if new is None or new.passages == 0 or new.id == old.id or report.failed:
+            return report, None
+        self._forget(old.path)
+        return report, old.name

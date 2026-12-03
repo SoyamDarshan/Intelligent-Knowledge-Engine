@@ -1,4 +1,4 @@
-"""``ingest``, ``search`` and ``books``. JSON on stdout, everything else on stderr.
+"""``ingest``, ``search``, ``books``, ``remove`` and ``update``. JSON on stdout, everything else on stderr.
 
 Exit codes: 0 done (an empty list is a result), 1 some files failed to load,
 2 the command was wrong, 3 the store cannot be used. See docs/book-store.md.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.core.settings import settings
 from app.services.bookstore.catalog import Catalog
-from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.ingest import Ingestor
 from app.services.bookstore.search import MAX_LIMIT, Searcher
 from app.services.bookstore.vectors import VectorIndex
@@ -48,6 +48,11 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--around", type=_count, default=0)
     search.add_argument("--mode", choices=("hybrid", "vector"), default="hybrid")
     commands.add_parser("books", help="list loaded books")
+    remove = commands.add_parser("remove", help="take a book out of the store")
+    remove.add_argument("book", help="its name from the books command, or its full path")
+    update = commands.add_parser("update", help="replace a book with another file")
+    update.add_argument("book", help="the book to replace")
+    update.add_argument("file", type=Path)
     return root
 
 
@@ -70,7 +75,14 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
             searcher = Searcher(catalog, index, config.section_chars, config.result_chars)
             found = searcher.search(args.topic, args.limit, args.book, args.around, args.mode)
             return OK, [asdict(passage) for passage in found]
-        report = Ingestor(catalog, index, config.piece_chars, _progress).run(args.folders)
+        ingestor = Ingestor(catalog, index, config.piece_chars, _progress)
+        if args.command == "remove":
+            gone = ingestor.remove(args.book)
+            return OK, {"removed": gone.name, "passages_removed": gone.passages}
+        if args.command == "update":
+            report, removed = ingestor.update(args.book, args.file)
+            return (OK if removed else FILES_FAILED), {**asdict(report), "removed": removed}
+        report = ingestor.run(args.folders)
         return (FILES_FAILED if report.failed else OK), asdict(report)
     finally:
         catalog.close()
@@ -84,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("pypdf").setLevel(logging.ERROR)
     try:
         code, output = _run(args)
-    except FileNotFoundError as error:
+    except (FileNotFoundError, BookNotFound) as error:
         sys.stderr.write(f"error: {error}\n")
         return USAGE
     except StoreUnavailable as error:

@@ -7,7 +7,7 @@ import pytest
 
 from app.cli import books as cli
 from app.services.bookstore.catalog import Catalog
-from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.ingest import Ingestor
 from app.services.bookstore.search import Searcher
 
@@ -196,3 +196,35 @@ def test_command_output_and_exit_codes(monkeypatch, tmp_path, library, capsys):
     with pytest.raises(SystemExit) as stop:
         cli.main(["search", "x", "--limit", "11"])
     assert stop.value.code == cli.USAGE
+
+
+def test_remove_takes_a_book_out_but_keeps_the_file(catalog, library):
+    index = FakeIndex()
+    ingest(catalog, index, library)
+
+    gone = Ingestor(catalog, index, 100).remove("trees")
+
+    assert gone.name == "Trees" and (library / "Trees.md").exists()
+    assert not any("btree" in text for _, text in index.points.values())
+    assert catalog.keyword_search("btree", 5, None) == []
+    with pytest.raises(BookNotFound):
+        Ingestor(catalog, index, 100).remove("Tre")
+
+
+def test_update_replaces_a_book_only_when_the_new_one_has_text(catalog, library, tmp_path):
+    index = FakeIndex()
+    ingest(catalog, index, library)
+    ingestor = Ingestor(catalog, index, 100)
+    empty = tmp_path / "Empty.txt"
+    empty.write_text(" ", encoding="utf-8")
+    newer = tmp_path / "Trees 2nd.txt"
+    newer.write_text("A B plus tree links its leaves.", encoding="utf-8")
+
+    assert ingestor.update("Trees", empty)[1] is None
+    assert "Trees" in [b.name for b in catalog.books()]
+
+    report, removed = ingestor.update("Trees", newer)
+
+    assert report.loaded == ["Trees 2nd"] and removed == "Trees"
+    names = [b.name for b in catalog.books()]
+    assert "Trees" not in names and "Trees 2nd" in names
