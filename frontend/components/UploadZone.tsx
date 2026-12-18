@@ -23,7 +23,20 @@ export function UploadZone() {
                 body: formData,
             });
 
-            if (res.ok) {
+            if (!res.ok) {
+                setStatus('error');
+                return;
+            }
+            // Loading a whole book can take minutes; the backend runs it as a job.
+            const { job_id } = await res.json();
+            let job = { status: 'queued' };
+            while (job.status === 'queued' || job.status === 'loading') {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const poll = await fetch(`http://localhost:8000/api/ingest/${job_id}`);
+                if (!poll.ok) break;
+                job = await poll.json();
+            }
+            if (job.status === 'done') {
                 setStatus('success');
                 setTimeout(() => setStatus('idle'), 3000);
             } else {
