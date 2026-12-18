@@ -5,7 +5,7 @@ Study Coach depends on this file. Change it only together with the code.
 ## Running
 
 Run with the Python of `backend/.venv` (it holds the packages). Needs Ollama with `embeddinggemma` (for `ingest` and `search`) and a Qdrant server at
-`http://localhost:6333`. Python 3.11 or later.
+`http://localhost:6333`. Python 3.12 or later, on Windows or Linux x86-64 (see `environments` in `backend/pyproject.toml`).
 
 ```
 python <repo>/backend/ike.py ingest <folder>...
@@ -22,12 +22,10 @@ the current folder is read, as everywhere in the engine.
 
 ## Setup
 
-`requirements.txt` as a whole does not resolve today, and its `pydantic==2.5.3` fails on
-Python 3.12.4 or later. The commands need only these, from `backend/`:
+The packages are pinned in `backend/uv.lock`. From `backend/`:
 
 ```
-uv venv .venv
-uv pip install -p .venv pymupdf==2.2 qdrant-client==1.7.0 httpx==0.26.0 pydantic==2.7.4 pydantic-settings==2.1.0 langchain==0.1.0
+uv sync
 ollama pull embeddinggemma
 ollama pull qwen3.5:9b      # only for `figures`
 docker compose up -d qdrant

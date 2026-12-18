@@ -50,11 +50,11 @@ either way is read, cut into passages and embedded the same way, and both see th
     ```
 
 3.  **Run the backend on the host** (recommended: it uses exactly the store Claude uses).
-    From `backend/`, add the web packages to the book store's environment (see
-    [docs/book-store.md](docs/book-store.md) for that environment), then start it:
+    From `backend/` (`uv sync` installs the locked packages into `backend/.venv`, the same
+    environment `ike.py` uses):
     ```bash
-    uv pip install -p .venv fastapi==0.109.0 python-multipart==0.0.6 "litellm>=1.70.0" httpx==0.26.0 pydantic==2.7.4
-    .venv/Scripts/python -m uvicorn main:app --reload
+    uv sync
+    uv run uvicorn main:app --reload
     ```
 
 4.  **Run the frontend**:

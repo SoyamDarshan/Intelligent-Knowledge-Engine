@@ -5,70 +5,44 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "intelligent-knowledge-engine"
 version = "0.1.0"
-description = "RAG Agent with LiteLLM"
+description = "Local book store with a chat front end"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
+# Only what the code imports. Lower bounds sit at or above the fixed versions of known
+# advisories; uv.lock pins the exact set.
 dependencies = [
-    "fastapi==0.109.0",
-    "uvicorn[standard]==0.27.0",
-    "qdrant-client==1.7.0",
-    "redis==5.0.1",
-    "celery==5.3.6",
-    "python-multipart==0.0.6",
-    "httpx==0.26.0",
-    "pydantic==2.5.3",
-    "pydantic-settings==2.1.0",
-    "langchain==0.1.0",
-    "langchain-community==0.0.10",
-    "langchain-openai==0.0.2",
-    "langchain-anthropic==0.1.0",
-    "langchain-google-genai==0.0.5",
-    "langchain-ollama==0.1.0",
-    "openai==1.6.1",
-    "anthropic==0.8.0",
-    "google-generativeai==0.3.0",
-    "pypdf==3.17.4",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.22",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.27",
+    # 1.9.x: fixes PYSEC-2026-509 and still has `search`, which the Qdrant 1.7 server needs;
+    # newer clients only offer `query_points` (server 1.10+).
+    "qdrant-client>=1.9,<1.10",
     "pymupdf==2.2",
-    "tiktoken==0.5.2",
-    "litellm>=1.70.0",
+    "langchain-text-splitters>=0.3",
+    "litellm>=1.70",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "black==24.3.0",
-    "isort==5.13.2",
-    "ruff==0.4.0",
-    "pre-commit==3.7.0",
-    "pytest==7.4.4",
-    "pytest-asyncio==0.21.1",
-    "pytest-cov==4.1.0",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "mypy>=1.13",
 ]
 
-[tool.black]
-line-length = 100
-target-version = ['py310']
-include = '\.pyi?$'
-exclude = '''
-/(\.git
-  | \.venv
-  | venv
-  | __pycache__
-  | \.pytest_cache
-  | \.mypy_cache
-  | build
-  | dist
-)/
-'''
-
-[tool.isort]
-profile = "black"
-line_length = 100
-multi_line_output = 3
-include_trailing_comma = true
-force_grid_wrap = 0
-use_parentheses = true
-ensure_newline_before_comments = true
-src_paths = ["app", "tests"]
+[tool.uv]
+# An application, not a library: uv installs the dependencies, not the app itself.
+package = false
+# Lock only where the code runs: Windows (the owner's machine) and Linux x86-64 (the Docker
+# image). Every other platform multiplied the lockfile past the 500 KB commit check.
+# Add a platform here to install on it (for example sys_platform == 'darwin').
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
 
 [tool.ruff]
 line-length = 100

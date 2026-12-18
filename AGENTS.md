@@ -77,11 +77,11 @@ them. `/api/ingest` saves an upload in `BOOKS_DATA_DIR/uploads/` and loads it as
 
 ## Testing
 
-Run from `backend/`:
+Run from `backend/`, after `uv sync` (packages are pinned in `uv.lock`; add one with `uv add`):
 
-- `pytest -q` (settings are in `pytest.ini` only; a `[tool.pytest.ini_options]` block in `pyproject.toml` would be ignored)
-- `ruff check .` and `ruff format --check .`
-- `mypy app --ignore-missing-imports --explicit-package-bases` (it reports 4 known errors in `llm_providers/shared` at the time of writing; do not add new ones)
+- `uv run pytest -q` (settings are in `pytest.ini` only; a `[tool.pytest.ini_options]` block in `pyproject.toml` would be ignored)
+- `uv run ruff check .` and `uv run ruff format --check .`
+- `uv run mypy app --ignore-missing-imports --explicit-package-bases` (it reports 4 known errors in `llm_providers/shared` at the time of writing; do not add new ones)
 
 Rules:
 
@@ -92,13 +92,13 @@ Rules:
 ## Working Agreements for Agents
 
 - Edit freely: `backend/app/`, `backend/tests/`, and this file.
-- Ask first: dependency or version changes (`requirements.txt`, `pyproject.toml`), `docker-compose.yml`, Dockerfiles, `frontend/`, CI or pre-commit configuration, environment variable names, public endpoint paths or response shapes, and Qdrant payload field names or the point id format (which need a re-ingest).
+- Ask first: dependency or version changes (`pyproject.toml`, `uv.lock`), `docker-compose.yml`, Dockerfiles, `frontend/`, CI or pre-commit configuration, environment variable names, public endpoint paths or response shapes, and Qdrant payload field names or the point id format (which need a re-ingest).
 - Never: commit `.env` files or secrets, skip hooks (`--no-verify`), push or force-push unless asked, or rewrite history.
 - Commits: `type(scope): outcome`, subject at most 72 characters, a body covering the behaviour change, the problem and the approach. One logical change per commit, together with its tests.
 
 ## Retrieval eval
 
-Run `python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
+Run `uv run python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
 embedding model, its prompts, piece or section sizes, text extraction or ranking. It needs the
 real books loaded, Qdrant and Ollama, and compares with `backend/evals/baseline-<mode>.json`;
 `--save` replaces the baseline. The `figure` questions ask about a diagram on one page; they
