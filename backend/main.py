@@ -11,12 +11,14 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Sources"],  # the passages an answer was given, read by the chat UI
 )
 
 # Routes
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 app.include_router(ingest.router, prefix="/api/ingest", tags=["ingest"])
 app.include_router(providers.router, prefix="/api/providers", tags=["providers"])
+
 
 @app.get("/")
 async def root():

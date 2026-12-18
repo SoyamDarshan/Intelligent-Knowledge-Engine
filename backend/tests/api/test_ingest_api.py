@@ -1,81 +1,71 @@
-"""HTTP behaviour of the ingest endpoint and the root route stays as clients expect."""
-
-import os
-
-import pytest
-from fastapi.testclient import TestClient
+"""Uploads go into the book store as jobs; the root route says the API is running."""
 
 import main
-from app.api.endpoints import ingest as ingest_endpoint
-from app.core.settings import Settings
-from app.services import ingestion as ingestion_module
+import pytest
+from app.services.bookstore.library import Library, shared_library
+from fastapi.testclient import TestClient
 
-
-@pytest.fixture(autouse=True)
-def clean_environment(monkeypatch, tmp_path):
-    monkeypatch.delenv("CHUNKING_STRATEGY", raising=False)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(ingest_endpoint, "UPLOAD_DIR", str(tmp_path))
+from book_fakes import FakeIndex
 
 
 @pytest.fixture
-def client():
+def library(tmp_path):
+    lib = Library(tmp_path / "data", FakeIndex(), 100, 4000, 16000)
+    main.app.dependency_overrides[shared_library] = lambda: lib
+    yield lib
+    main.app.dependency_overrides.clear()
+    lib.close()
+
+
+@pytest.fixture
+def client(library):
     return TestClient(main.app)
 
 
-class TestRoot:
-    def test_root_says_the_api_is_running(self, client):
-        response = client.get("/")
+def test_root_says_the_api_is_running(client):
+    response = client.get("/")
 
-        assert response.status_code == 200
-        assert response.json() == {"message": "RAG Agent API is running"}
+    assert response.status_code == 200
+    assert response.json() == {"message": "RAG Agent API is running"}
 
 
-class TestUpload:
-    def test_the_response_and_background_call_are_unchanged(self, client, monkeypatch, tmp_path):
-        calls = []
+def test_an_upload_starts_a_job_that_loads_the_file(client, library):
+    response = client.post(
+        "/api/ingest/", files={"file": ("note.txt", b"token bucket limits", "text/plain")}
+    )
 
-        async def fake_process(file_path, filename):
-            calls.append((file_path, filename))
-            return 1
+    assert response.status_code == 200
+    body = response.json()
+    assert body["message"] == "File received and processing started"
+    assert body["filename"] == "note.txt"
+    library.join()
+    job = client.get(f"/api/ingest/{body['job_id']}").json()
+    assert job["status"] == "done"
+    assert job["report"]["loaded"] == ["note"]
 
-        monkeypatch.setattr(ingest_endpoint.ingestion_service, "process_file_path", fake_process)
 
-        response = client.post(
-            "/api/ingest/", files={"file": ("note.txt", b"hello world", "text/plain")}
-        )
+def test_a_folder_in_the_file_name_is_dropped(client, library, tmp_path):
+    response = client.post(
+        "/api/ingest/", files={"file": ("../../evil.txt", b"text", "text/plain")}
+    )
 
-        assert response.status_code == 200
-        assert response.json() == {
-            "message": "File received and processing started",
-            "filename": "note.txt",
-        }
-        assert (tmp_path / "note.txt").read_bytes() == b"hello world"
-        assert calls == [(os.path.join(str(tmp_path), "note.txt"), "note.txt")]
+    assert response.json()["filename"] == "evil.txt"
+    library.join()
+    assert (tmp_path / "data" / "uploads" / "evil.txt").is_file()
+    assert not (tmp_path / "evil.txt").exists()
 
-    def test_a_request_without_a_file_is_rejected(self, client):
-        assert client.post("/api/ingest/").status_code == 422
 
-    def test_an_uploaded_markdown_file_is_chunked_by_the_configured_strategy(
-        self, client, monkeypatch
-    ):
-        stored = []
+def test_a_file_type_the_store_cannot_read_is_refused(client):
+    response = client.post(
+        "/api/ingest/", files={"file": ("slides.pptx", b"x", "application/octet-stream")}
+    )
 
-        class RecordingStore:
-            async def embed_and_store(self, text, meta, collection=None, point_id=None):
-                stored.append((text, meta["heading"], meta["section_id"]))
+    assert response.status_code == 400
 
-            async def delete_source_except(self, source, keep_ids, collection=None):
-                pass
 
-        monkeypatch.setenv("CHUNKING_STRATEGY", "section")
-        monkeypatch.setattr(ingestion_module, "settings", Settings())
-        monkeypatch.setattr(ingestion_module, "vector_store", RecordingStore())
+def test_an_unknown_job_is_not_found(client):
+    assert client.get("/api/ingest/missing").status_code == 404
 
-        response = client.post(
-            "/api/ingest/",
-            files={"file": ("guide.md", b"# Guide\n\nHello there. Welcome.", "text/markdown")},
-        )
 
-        assert response.status_code == 200
-        assert stored == [("Hello there. Welcome.", "Guide", "guide.md:p0:s1")]
+def test_a_request_without_a_file_is_rejected(client):
+    assert client.post("/api/ingest/").status_code == 422

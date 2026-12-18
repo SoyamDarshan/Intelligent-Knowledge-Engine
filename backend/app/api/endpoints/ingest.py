@@ -1,28 +1,38 @@
-import os
+"""Uploads load into the book store, the same one ``ike.py`` uses, as background jobs."""
 
-import aiofiles
-from fastapi import APIRouter, BackgroundTasks, File, UploadFile
+from dataclasses import asdict
 
-from app.services.ingestion import ingestion_service
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
+
+from app.services.bookstore.library import Library, shared_library
 
 router = APIRouter()
-
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @router.post("/")
 async def upload_document(
-    background_tasks: BackgroundTasks, file: UploadFile = File(...)  # noqa: B008
+    file: UploadFile = File(...),  # noqa: B008
+    library: Library = Depends(shared_library),  # noqa: B008
 ):
-    # Save file immediately while it's open using aiofiles for async
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    content = await file.read()
+    try:
+        job_id = await run_in_threadpool(library.upload, file.filename or "", content)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    job = library.job(job_id)
+    assert job is not None
+    return {
+        "message": "File received and processing started",
+        "filename": job.filename,
+        "job_id": job_id,
+    }
 
-    async with aiofiles.open(file_path, "wb") as buffer:
-        content = await file.read()
-        await buffer.write(content)
 
-    # Pass the PATH to the background task, not the file object
-    background_tasks.add_task(ingestion_service.process_file_path, file_path, file.filename)
-
-    return {"message": "File received and processing started", "filename": file.filename}
+@router.get("/{job_id}")
+async def upload_status(job_id: str, library: Library = Depends(shared_library)):  # noqa: B008
+    """``status`` is queued, loading, done or failed; ``report`` is the ingest report."""
+    job = library.job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"no upload job {job_id}")
+    return asdict(job)
