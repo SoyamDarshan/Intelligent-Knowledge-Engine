@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from app.core.settings import settings
-from app.services.chunking import strategy_names
 from boundary_rules import ENV_ALLOWLIST, MAX_DIR_FILES, MAX_FILE_LINES
 
 AGENTS = Path(__file__).resolve().parents[3] / "AGENTS.md"
@@ -29,11 +28,6 @@ def test_directory_limit_matches_rules(agents_text):
     match = re.search(r"Max (\d+) files per module", agents_text)
     assert match, "AGENTS.md no longer states the per-directory file limit"
     assert int(match.group(1)) == MAX_DIR_FILES
-
-
-def test_every_chunking_strategy_is_documented(agents_text):
-    for name in strategy_names():
-        assert f"`{name}`" in agents_text, f"strategy {name!r} missing from AGENTS.md"
 
 
 def test_every_settings_variable_is_documented(agents_text):

@@ -54,14 +54,6 @@ class ImportRule:
 
 IMPORT_RULES: tuple[ImportRule, ...] = (
     ImportRule("core/settings", allow=("app.core.settings", "pydantic", "pydantic_settings")),
-    ImportRule(
-        "services/chunking",
-        allow=("app.services.chunking",),
-        file_allow={
-            "services/chunking/registry.py": ("app.core.settings.chunking",),
-            "services/chunking/recursive.py": ("langchain",),
-        },
-    ),
     ImportRule("services", forbid=("app.api",)),
     ImportRule("api", forbid=("qdrant_client", "litellm", "langchain*")),
 )

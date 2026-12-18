@@ -1,7 +1,7 @@
-"""Book store settings (BOOKS_*), used by the command line only.
+"""Book store settings (BOOKS_*), used by the command line and the web app alike.
 
-The addresses default to localhost, unlike the web app's, because the commands run on the
-host while Qdrant runs in a container.
+The addresses default to localhost because the commands run on the host while Qdrant runs in
+a container; docker-compose sets them for the backend container.
 """
 
 from pathlib import Path
