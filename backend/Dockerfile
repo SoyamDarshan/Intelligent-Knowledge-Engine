@@ -13,4 +13,8 @@ RUN uv sync --frozen --no-dev
 
 COPY . .
 
+# Run as a plain user, not root; it owns the venv so uv can use it.
+RUN useradd --create-home --uid 1000 app && chown -R app /opt/venv
+USER app
+
 CMD ["uv", "run", "--frozen", "--no-dev", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

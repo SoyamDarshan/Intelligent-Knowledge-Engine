@@ -28,6 +28,12 @@ class OllamaDescriber:
         self._model = model
         self._http = httpx.Client(base_url=url, timeout=900)
 
+    def _generate(self, body: dict[str, object]) -> httpx.Response:
+        try:
+            return self._http.post("/api/generate", json=body)
+        except httpx.HTTPError as error:
+            raise StoreUnavailable(f"Ollama: {error}") from error
+
     def describe(self, png: bytes) -> str:
         body = {
             "model": self._model,
@@ -37,16 +43,15 @@ class OllamaDescriber:
             "think": False,
             "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 600},
         }
-        for wait in (*_RETRY_WAITS, None):
-            try:
-                response = self._http.post("/api/generate", json=body)
-            except httpx.HTTPError as error:
-                raise StoreUnavailable(f"Ollama: {error}") from error
-            if response.status_code == 200:
+        for wait in _RETRY_WAITS:
+            response = self._generate(body)
+            if response.status_code == 200 or "dial tcp" not in response.text:
                 break
-            if wait is None or "dial tcp" not in response.text:
-                raise StoreUnavailable(f"Ollama ({self._model}): {response.text.strip()}")
             time.sleep(wait)
+        else:
+            response = self._generate(body)
+        if response.status_code != 200:
+            raise StoreUnavailable(f"Ollama ({self._model}): {response.text.strip()}")
         text = str(response.json().get("response", "")).strip()
         if not text:
             raise ValueError("the model gave no answer")
