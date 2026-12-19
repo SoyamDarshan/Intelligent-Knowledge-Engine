@@ -33,6 +33,10 @@ dev = [
     "mypy>=1.13",
 ]
 
+[tool.setuptools.packages.find]
+# Two top-level packages, so name them; `uv build` (run by CI) fails on a guess.
+include = ["app*", "evals*"]
+
 [tool.uv]
 # An application, not a library: uv installs the dependencies, not the app itself.
 package = false
