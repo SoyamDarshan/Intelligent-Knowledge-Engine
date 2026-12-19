@@ -40,6 +40,8 @@ include = ["app*", "evals*"]
 [tool.uv]
 # An application, not a library: uv installs the dependencies, not the app itself.
 package = false
+# Resolve only releases at least a week old, so a bad new release has time to be pulled.
+exclude-newer = "7 days"
 # Lock only where the code runs: Windows (the owner's machine) and Linux x86-64 (the Docker
 # image). Every other platform multiplied the lockfile past the 500 KB commit check.
 # Add a platform here to install on it (for example sys_platform == 'darwin').
