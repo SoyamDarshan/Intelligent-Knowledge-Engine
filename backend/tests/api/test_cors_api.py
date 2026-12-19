@@ -1,8 +1,9 @@
 """Only the chat frontend may call the API from a browser."""
 
-import main
 import pytest
 from fastapi.testclient import TestClient
+
+import main
 
 client = TestClient(main.app)
 

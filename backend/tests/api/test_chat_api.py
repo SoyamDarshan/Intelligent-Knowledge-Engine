@@ -2,12 +2,12 @@
 
 import json
 
-import main
 import pytest
-from app.api.endpoints import chat as chat_endpoint
-from app.services.bookstore.library import Library, shared_library
 from fastapi.testclient import TestClient
 
+import main
+from app.api.endpoints import chat as chat_endpoint
+from app.services.bookstore.library import Library, shared_library
 from book_fakes import FakeIndex
 
 

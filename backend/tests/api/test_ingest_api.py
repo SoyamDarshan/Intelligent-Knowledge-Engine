@@ -1,10 +1,10 @@
 """Uploads go into the book store as jobs; the root route says the API is running."""
 
-import main
 import pytest
-from app.services.bookstore.library import Library, shared_library
 from fastapi.testclient import TestClient
 
+import main
+from app.services.bookstore.library import Library, shared_library
 from book_fakes import FakeIndex
 
 

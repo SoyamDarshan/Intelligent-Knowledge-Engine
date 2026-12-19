@@ -1,6 +1,7 @@
-from app.api.endpoints import chat, ingest, providers
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.endpoints import chat, ingest, providers
 
 app = FastAPI(title="RAG Agent API")
 
