@@ -1,5 +1,5 @@
 # Build stage: pnpm installs the locked packages and builds the app.
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 
 # pnpm comes from corepack, pinned by "packageManager" in package.json.
 ENV COREPACK_HOME=/opt/corepack
@@ -17,7 +17,7 @@ RUN pnpm build
 
 # Run stage: only Next's standalone server (next.config.js sets output: "standalone").
 # No pnpm, npm or Yarn here, so their bundled packages are not in the running image.
-FROM node:24-alpine
+FROM node:25-alpine
 
 RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
