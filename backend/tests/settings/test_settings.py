@@ -1,6 +1,6 @@
 """Tests for the settings package: defaults, env names, validation and .env handling."""
 
-import dataclasses
+import dataclasses  # noqa: I001 baseline
 from pathlib import Path
 
 import pytest
@@ -78,7 +78,7 @@ class TestEnvironmentNames:
             ("BOOKS_PIECE_CHARS", "500", "books", "piece_chars", 500),
         ],
     )
-    def test_each_variable_overrides_its_field(
+    def test_each_variable_overrides_its_field(  # noqa: PLR0913 baseline
         self, monkeypatch, env_name, value, group, attribute, expected
     ):
         monkeypatch.setenv(env_name, value)

@@ -1,0 +1,1 @@
+@.boilerplate/AGENT-RULES.md

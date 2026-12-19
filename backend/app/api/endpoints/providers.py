@@ -1,6 +1,6 @@
 """Provider management endpoints."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException  # noqa: I001 baseline
 
 from app.services.llm_providers.shared import PROVIDER_CAPABILITIES_CATALOG, list_provider_catalog
 

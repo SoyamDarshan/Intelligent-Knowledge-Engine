@@ -4,7 +4,7 @@
 BOOKS_* settings, so another model is evaluated by pointing them at a second store.
 """
 
-import argparse
+import argparse  # noqa: I001 baseline
 import json
 import sys
 from dataclasses import asdict

@@ -1,0 +1,18 @@
+{
+  "default_branch": "main",
+  "features": [
+    "auto_merge",
+    "branch_protection",
+    "codeql",
+    "dependency_review",
+    "push_protection",
+    "security_updates",
+    "trivy"
+  ],
+  "languages": [
+    "node",
+    "python"
+  ],
+  "repo_name": "Intelligent-Knowledge-Engine",
+  "version": "0.7.1"
+}

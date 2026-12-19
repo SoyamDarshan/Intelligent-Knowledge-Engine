@@ -111,7 +111,7 @@ class Catalog:
             self._db.execute("INSERT INTO pieces_fts (pieces_fts) VALUES ('optimize')")
         self._db.execute("VACUUM")
 
-    def add(
+    def add(  # noqa: PLR0913 baseline
         self,
         path: str,
         name: str,

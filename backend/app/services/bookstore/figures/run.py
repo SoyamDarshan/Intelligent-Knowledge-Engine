@@ -69,6 +69,6 @@ class FigureLoader:
             return
         vector = self._index.embed(short_title(book.name), [text])[0]
         piece = self._catalog.add_figure(book.id, page, text, vector)
-        assert piece is not None
+        assert piece is not None  # noqa: S101 baseline
         self._index.add(book.id, [piece], [vector])  # if lost, ingest restores it
         report.described += 1

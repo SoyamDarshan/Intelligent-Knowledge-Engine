@@ -1,6 +1,6 @@
 """Tests for provider catalog and LiteLLM integration."""
 
-import os
+import os  # noqa: I001 baseline
 from unittest.mock import patch
 
 import pytest

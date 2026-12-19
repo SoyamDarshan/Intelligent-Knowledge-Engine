@@ -1,6 +1,6 @@
 """Uploads load into the book store, the same one ``ike.py`` uses, as background jobs."""
 
-from dataclasses import asdict
+from dataclasses import asdict  # noqa: I001 baseline
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -21,7 +21,7 @@ async def upload_document(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     job = library.job(job_id)
-    assert job is not None
+    assert job is not None  # noqa: S101 baseline
     return {
         "message": "File received and processing started",
         "filename": job.filename,

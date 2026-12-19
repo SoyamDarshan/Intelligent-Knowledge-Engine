@@ -1,0 +1,10 @@
+# managed by boilerplate sha256=d31e0865a4564a6ca622291ce43f0c8489920b93767c6654da7d0996e9c79701
+# Gitleaks config used by the pre-commit hook and the CI secrets job.
+[extend]
+useDefault = true
+
+[allowlist]
+# Empty on purpose. Add test-fixture entries here only for fake secrets that
+# live in test files, for example:
+#   paths = ['''tests/fixtures/.*''']
+# Never allowlist a real secret: rotate it instead.

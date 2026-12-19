@@ -1,0 +1,72 @@
+# managed by boilerplate
+# Edit the values below, then run "boilerplate bootstrap".
+
+# allowed: the version of boilerplate that wrote this file (set by boilerplate)
+version = "0.7.1"
+
+# allowed: auto, free, pro, team, enterprise
+plan = "auto"
+# allowed: true, false (private repo with the GitHub Code Security add-on)
+code_security = false
+# allowed: true, false (private repo with the GitHub Secret Protection add-on)
+secret_protection = false
+# allowed: fail, warn, skip
+on_missing_tests = "warn"
+
+[languages]
+# allowed: true, false
+node = true
+# allowed: true, false
+python = true
+
+[paths]
+# allowed: "." for the repo root, or a folder inside the repo such as "backend"
+node = "frontend"
+# allowed: "." for the repo root, or a folder inside the repo such as "backend"
+python = "backend"
+
+[features]
+# allowed: auto, on, off
+codeql = "auto"
+# allowed: auto, on, off
+dependency_review = "auto"
+# allowed: auto, on, off
+push_protection = "auto"
+# allowed: auto, on, off
+branch_protection = "auto"
+# allowed: auto, on, off
+auto_merge = "auto"
+# allowed: auto, on, off
+trivy = "auto"
+# allowed: auto, on, off
+sonar = "off"
+# allowed: auto, on, off
+mutation = "off"
+
+[lint]
+# allowed: basic, standard, strict
+level = "standard"
+# allowed: a whole number from 5 to 30
+max_complexity = 10
+
+[node]
+# allowed: auto, vitest, node
+tests = "auto"
+
+[size]
+# allowed: a whole number from 100 to 1000
+max_lines = 250
+# allowed: a list of glob patterns
+exclude = []
+
+[coverage]
+# allowed: a number from 0 to 100
+overall = 80
+# allowed: a number from 0 to 100
+changed_lines = 90
+# allowed: "measure", "none", or a number from 0 to 100
+baseline = "measure"
+
+[coverage.measured]
+# allowed: a number from 0 to 100 (filled by bootstrap)
+python = 93.51127473538887

@@ -1,0 +1,198 @@
+# managed by boilerplate sha256=0db5672a6b16847915332293f0c4432f9652270432f1e626749155afe63a9e46
+name: ci
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    env:
+      BOILERPLATE_CI: "1"
+      SKIP: gitleaks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: "frontend/package.json"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: pnpm install --frozen-lockfile
+        working-directory: "frontend"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+      - name: Run pre-commit hooks
+        run: pre-commit run --all-files --hook-stage pre-commit
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan full history with gitleaks git
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --config .gitleaks.toml --redact --verbose
+  semgrep:
+    runs-on: ubuntu-latest
+    env:
+      BOILERPLATE_CI: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+      - name: Run semgrep hook
+        run: pre-commit run semgrep --hook-stage pre-push --all-files
+  osv:
+    runs-on: ubuntu-latest
+    env:
+      BOILERPLATE_CI: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+      - name: Run osv-scanner hook
+        run: pre-commit run osv-scanner --hook-stage pre-push --all-files
+  python:
+    runs-on: ubuntu-latest
+    env:
+      BOILERPLATE_CI: "1"
+    defaults:
+      run:
+        working-directory: "backend"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Type check
+        run: pre-commit run pyright --hook-stage pre-push --all-files
+        working-directory: .
+      - name: Tests with coverage
+        run: uv run --with pytest==9.2.0 --with pytest-cov==7.1.0 pytest --cov --cov-report=xml --cov-fail-under=80
+      - name: Detect python source changes
+        id: changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --name-only "origin/$BASE_REF...HEAD" -- '*.py' | grep -q .; then
+            echo "source=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "source=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request' && steps.changed.outputs.source == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pipx run diff-cover==11.0.4 coverage.xml --compare-branch="origin/$BASE_REF" --fail-under=90
+      - name: Build
+        run: uv build
+  node:
+    runs-on: ubuntu-latest
+    env:
+      BOILERPLATE_CI: "1"
+    defaults:
+      run:
+        working-directory: "frontend"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: "frontend/package.json"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pre-commit run tsc --hook-stage pre-push --all-files
+        working-directory: .
+      - name: No node tests found
+        run: echo "::warning::No node tests were found, so no test or coverage checks ran. Add tests, or set on_missing_tests in boilerplate.toml."
+      - name: Build
+        run: pnpm run --if-present build
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: python, javascript-typescript
+      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Scan the repository files
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Build image (backend)
+        run: docker build -t ci-image:scan-backend backend
+      - name: Scan the image (backend)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ci-image:scan-backend
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Build image (frontend)
+        run: docker build -t ci-image:scan-frontend frontend
+      - name: Scan the image (frontend)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ci-image:scan-frontend
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+  ci-gate:
+    if: always()
+    needs: [hooks, secrets, semgrep, osv, python, node, codeql, dependency-review, trivy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a required job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A required job failed or was cancelled."
+          exit 1
+      - name: All required jobs passed or were skipped
+        run: echo "ci-gate passed"

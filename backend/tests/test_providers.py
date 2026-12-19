@@ -1,6 +1,6 @@
 """Tests for provider capabilities and LiteLLM integration."""
 
-import pytest
+import pytest  # noqa: I001 baseline
 
 from app.services.llm import get_llm_provider_legacy, get_llm_response
 from app.services.llm_providers.shared.capabilities import (
