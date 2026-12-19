@@ -42,6 +42,7 @@ yarn-error.log*
 
 # Docker & Data
 backend/uploads/
+uploads/
 postgres_data/
 qdrant_data/
 ollama_data/
@@ -53,3 +54,30 @@ ollama_data/
 .idea/
 *.swp
 *.swo
+
+# Testing & CI
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+.mypy_cache/
+backend/.mypy_cache/
+.ruff_cache/
+backend/.ruff_cache/
+
+# Local dev files
+*.md
+!README.md
+!AGENTS.md
+.tasklist.json
+.cursor/
+.codex/
+graphify-out/
+docs/provider-architecture.md
+backend/tests_backup/
+
+# Test artifacts
+backend/test_backend.py
+backend/.pytest_cache/
+backend/.pre-commit-cache/

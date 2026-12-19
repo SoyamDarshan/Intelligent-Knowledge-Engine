@@ -1,49 +1,76 @@
-from abc import ABC, abstractmethod
-from typing import AsyncGenerator
-from langchain_community.chat_models import ChatOllama
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage, SystemMessage
-from app.core.config import settings
+"""LLM service - unified interface using LiteLLM."""
 
-class LLMProvider(ABC):
-    @abstractmethod
-    async def chat_stream(self, prompt: str, history: list) -> AsyncGenerator[str, None]:
-        pass
+from collections.abc import AsyncGenerator
 
-class OllamaProvider(LLMProvider):
-    def __init__(self, model: str = settings.DEFAULT_MODEL):
-        self.llm = ChatOllama(
-            base_url=settings.OLLAMA_BASE_URL,
-            model=model
-        )
+from litellm import acompletion
 
-    async def chat_stream(self, prompt: str, history: list) -> AsyncGenerator[str, None]:
-        # Simple conversion of history - in production, map this properly to LangChain messages
-        messages = [SystemMessage(content="You are a helpful AI assistant empowered with RAG capabilities.")]
-        for msg in history:
-            # Assuming history is list of dicts {role: "user"|"agent", content: "..."}
-            if msg.get("role") == "user":
-                messages.append(HumanMessage(content=msg.get("content")))
-            # Add AI history if needed
-        
-        messages.append(HumanMessage(content=prompt))
-        
-        async for chunk in self.llm.astream(messages):
-            yield chunk.content
+from app.services.llm_providers.shared import list_provider_catalog
 
-class OpenAIProvider(LLMProvider):
-    def __init__(self, model: str = "gpt-4-turbo"):
-        self.llm = ChatOpenAI(api_key=settings.OPENAI_API_KEY, model=model)
+# Map our provider IDs to LiteLLM model string format
+PROVIDER_TO_LITELLM = {
+    "ollama": lambda m: f"ollama/{m or 'llama3.2:3b'}",
+    "openai": lambda m: f"openai/{m or 'gpt-4o-mini'}",
+    "anthropic": lambda m: f"anthropic/{m or 'claude-3-5-sonnet-20241022'}",
+    "gemini": lambda m: f"gemini/{m or 'gemini-1.5-flash'}",
+}
 
-    async def chat_stream(self, prompt: str, history: list) -> AsyncGenerator[str, None]:
-        messages = [SystemMessage(content="You are a helpful AI assistant.")]
-        # Mapping history...
-        messages.append(HumanMessage(content=prompt))
-        
-        async for chunk in self.llm.astream(messages):
-            yield chunk.content
 
-def get_llm_provider(provider_type: str = "ollama", model: str = None) -> LLMProvider:
-    if provider_type == "openai":
-        return OpenAIProvider(model=model or "gpt-4")
-    return OllamaProvider(model=model or settings.DEFAULT_MODEL)
+async def get_llm_response(
+    prompt: str, history: list, provider: str = "ollama", model: str | None = None
+) -> AsyncGenerator[str, None]:
+    """Get streaming response from LLM provider via LiteLLM.
+
+    Args:
+        prompt: User's prompt
+        history: Conversation history
+        provider: Provider ID (ollama, openai, anthropic, gemini)
+        model: Optional model override
+
+    Yields:
+        Response chunks as strings
+    """
+    if provider not in PROVIDER_TO_LITELLM:
+        raise ValueError(f"Unknown provider: {provider}")
+
+    litellm_model = PROVIDER_TO_LITELLM[provider](model)
+
+    # Build messages from history + current prompt
+    messages = [*history, {"role": "user", "content": prompt}]
+
+    response = await acompletion(
+        model=litellm_model,
+        messages=messages,
+        stream=True,
+        # LiteLLM provides built-in:
+        # - Retries (3x exponential backoff default)
+        # - Cost tracking (response._hidden_params["response_cost"])
+        # - Standardized error handling
+    )
+
+    async for chunk in response:
+        if content := chunk.choices[0].delta.content:
+            yield content
+
+
+def get_provider_catalog() -> dict:
+    """Get provider catalog for API/UI."""
+    return list_provider_catalog()
+
+
+# Backward compatibility
+def get_llm_provider_legacy(provider_type: str = "ollama", model: str | None = None):
+    """Legacy function for backward compatibility.
+
+    Returns a simple object with chat_stream method for existing code.
+    """
+
+    class LiteLLMWrapper:
+        def __init__(self, provider: str, model: str | None):
+            self.provider = provider
+            self.model = model
+
+        async def chat_stream(self, prompt: str, history: list) -> AsyncGenerator[str, None]:
+            async for chunk in get_llm_response(prompt, history, self.provider, self.model):
+                yield chunk
+
+    return LiteLLMWrapper(provider_type, model)
