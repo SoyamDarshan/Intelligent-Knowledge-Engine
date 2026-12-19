@@ -7,16 +7,22 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - QDRANT_HOST=qdrant
-      - QDRANT_PORT=6333
+      # The same book store the command line uses: same Qdrant collection, same folder,
+      # same Ollama (the host's, where embeddinggemma is pulled).
+      - BOOKS_QDRANT_URL=http://qdrant:6333
+      - BOOKS_OLLAMA_URL=http://host.docker.internal:11434
+      - BOOKS_DATA_DIR=/data/ike
       - OLLAMA_BASE_URL=http://ollama:11434
       - REDIS_URL=redis://redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - qdrant
       - redis
       - ollama
     volumes:
       - ./backend:/app
+      - ${IKE_DATA_DIR:-~/.ike}:/data/ike
 
   # Next.js Frontend
   frontend:

@@ -1,4 +1,4 @@
-# I.K.E. - Intelligent Knowledge Engine  
+# I.K.E. - Intelligent Knowledge Engine
 **"I Know Everything You Tell Me"**
 
 I.K.E. is a high-performance, agentic RAG (Retrieval-Augmented Generation) interface designed for private, local, and scalable knowledge management. Built with a stunning **Midnight Violet** aesthetic, it provides a premium experience for interacting with your own data.
@@ -11,6 +11,16 @@ I.K.E. transforms static documents (PDFs, Text) into an interactive neural core.
 - **Semantic Retrieval**: Uses state-of-the-art embeddings to find exactly what you're looking for.
 - **Agentic Chat**: Streams responses from local LLMs (Llama 3) or Cloud APIs (OpenAI).
 - **Infinite Memory**: Every document you upload makes I.K.E. smarter about your specific knowledge base.
+
+### One engine, two front doors
+Everything is stored and searched by one engine, the book store (`backend/app/services/bookstore/`).
+- **You** use the web app: uploads go into the book store, and chat answers from its passages,
+  listing the book and PDF pages under each answer.
+- **Claude** uses the command line, `python backend/ike.py search "<topic>"` (see
+  [docs/book-store.md](docs/book-store.md)).
+
+Both read the same store (`%USERPROFILE%\.ike` by default, `BOOKS_DATA_DIR`), so a file loaded
+either way is read, cut into passages and embedded the same way, and both see the same books.
 
 ## 🚀 Use Cases
 1.  **Private Personal Assistant**: Index your personal notes, books, and receipts without data leaving your machine (via Ollama).
@@ -32,18 +42,31 @@ I.K.E. transforms static documents (PDFs, Text) into an interactive neural core.
     cd Intelligent-Knowledge-Engine
     ```
 
-2.  **Launch the Stack**:
+2.  **Start Qdrant and pull the models** (Ollama runs on the host, as it does for Claude):
     ```bash
-    # Launch all services (DB, LLM, API, UI)
-    docker-compose up -d --build
+    docker compose up -d qdrant
+    ollama pull embeddinggemma   # embeddings for the book store
+    ollama pull llama3.2:3b      # the default chat model
     ```
 
-3.  **Prepare Models**:
+3.  **Run the backend on the host** (recommended: it uses exactly the store Claude uses).
+    From `backend/` (`uv sync` installs the locked packages into `backend/.venv`, the same
+    environment `ike.py` uses):
     ```bash
-    # Pull the required models in the Ollama container
-    docker-compose exec ollama ollama pull llama3
-    docker-compose exec ollama ollama pull nomic-embed-text
+    uv sync
+    uv run uvicorn main:app --reload
     ```
+
+4.  **Run the frontend**:
+    ```bash
+    cd frontend
+    pnpm install
+    pnpm dev
+    ```
+
+`docker compose up -d --build` also runs the backend and frontend in containers. The backend
+container mounts the same store folder (`IKE_DATA_DIR`, default `~/.ike`) and uses the host's
+Ollama, so it sees the same books; do not upload there while `ike.py ingest` runs on the host.
 
 ### 🤝 Contributing & Making Changes
 To contribute or customize I.K.E. for your own use:
@@ -79,7 +102,6 @@ To contribute or customize I.K.E. for your own use:
 
 ### Planned Improvements
 - [ ] **Multi-Format Support**: Integration for Word, Excel, and Markdown.
-- [ ] **Source Citations**: Visual links back to exactly which page and line a response came from.
+- [x] **Source Citations**: each answer lists the book and PDF pages of the passages it was given. Printed page numbers and sections are next.
 - [ ] **Graph-RAG**: Connecting entities across documents to show relational insights.
 - [ ] **Voice Interface**: Real-time STT/TTS for hands-free intelligence.
-

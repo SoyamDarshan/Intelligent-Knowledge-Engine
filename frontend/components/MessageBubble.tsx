@@ -3,12 +3,30 @@ import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { User, Bot } from 'lucide-react';
 
+export interface Source {
+    n: number;
+    book: string;
+    year: number | null;
+    page: number;
+    page_end: number;
+    figure_page: number | null;
+}
+
 interface MessageProps {
     role: 'user' | 'agent';
     content: string;
+    sources?: Source[];
 }
 
-export function MessageBubble({ role, content }: MessageProps) {
+// Page numbers are PDF pages, counted from 1, which can differ from the printed ones.
+function pages(source: Source): string {
+    const range = source.page === source.page_end
+        ? `PDF p. ${source.page}`
+        : `PDF pp. ${source.page}-${source.page_end}`;
+    return source.figure_page ? `${range}, figure on p. ${source.figure_page}` : range;
+}
+
+export function MessageBubble({ role, content, sources }: MessageProps) {
     const isAgent = role === 'agent';
 
     return (
@@ -43,6 +61,16 @@ export function MessageBubble({ role, content }: MessageProps) {
                 >
                     {content}
                 </ReactMarkdown>
+                {sources && sources.length > 0 && (
+                    <ol className="mt-4 pt-3 border-t border-white/10 space-y-1 text-xs text-muted-foreground">
+                        {sources.map(source => (
+                            <li key={source.n}>
+                                <span className="font-bold text-primary">[{source.n}]</span>{' '}
+                                {source.book}{source.year ? ` (${source.year})` : ''}, {pages(source)}
+                            </li>
+                        ))}
+                    </ol>
+                )}
             </div>
 
             {!isAgent && (

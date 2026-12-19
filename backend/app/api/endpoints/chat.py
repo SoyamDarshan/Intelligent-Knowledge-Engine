@@ -1,45 +1,54 @@
-from fastapi import APIRouter, HTTPException
+import json
+from collections.abc import AsyncGenerator
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.services.llm import get_llm_response, get_provider_catalog
-from app.services.vector_store import vector_store
+from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.library import Library, context_prompt, shared_library, sources
+from app.services.llm import PROVIDER_TO_LITELLM, get_llm_response, get_provider_catalog
 
 router = APIRouter()
 
 
 class ChatRequest(BaseModel):
     message: str
-    history: list = []
-    model: str = None
+    history: list[dict[str, str]] = []
+    model: str | None = None
     provider: str = "ollama"  # ollama, openai, anthropic, gemini
     use_rag: bool = True
 
 
-@router.post("/")
-async def chat(request: ChatRequest):
+async def _answer(request: ChatRequest, prompt: str) -> AsyncGenerator[str, None]:
     try:
-        context = ""
-        if request.use_rag:
-            # 1. Retrieve context
-            results = await vector_store.search(request.message)
-            context = "\n".join(
-                [f"Source ({r['meta'].get('source')}): {r['content']}" for r in results]
-            )
+        async for chunk in get_llm_response(
+            prompt, request.history, request.provider, request.model
+        ):
+            yield chunk
+    except Exception as error:  # the status line is already sent; say it in the text instead
+        yield f"\n\n**The model failed:** {error}"
 
-        # 2. Augment Prompt
-        if context:
-            augmented_prompt = f"Context:\n{context}\n\nQuestion: {request.message}\nAnswer based on context if relevant."
-        else:
-            augmented_prompt = request.message
 
-        # 3. Stream Response
-        return StreamingResponse(
-            get_llm_response(augmented_prompt, request.history, request.provider, request.model),
-            media_type="text/event-stream",
-        )
-    except (ValueError, RuntimeError) as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+@router.post("/")
+async def chat(request: ChatRequest, library: Library = Depends(shared_library)):
+    if request.provider not in PROVIDER_TO_LITELLM:
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {request.provider}")
+    found = []
+    if request.use_rag:
+        try:
+            found = await run_in_threadpool(library.search, request.message)
+        except StoreUnavailable as error:
+            raise HTTPException(
+                status_code=503, detail=f"book store unavailable: {error}"
+            ) from error
+    return StreamingResponse(
+        _answer(request, context_prompt(request.message, found)),
+        media_type="text/event-stream",
+        # ASCII-only JSON, so book names survive as an HTTP header.
+        headers={"X-Sources": json.dumps(sources(found))},
+    )
 
 
 @router.get("/providers")

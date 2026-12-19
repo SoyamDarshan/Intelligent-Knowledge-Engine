@@ -84,44 +84,13 @@ class TestImportRules:
 
         assert import_violations(tmp_path, rule_for("core/settings"))
 
-    def test_chunking_strategies_may_use_only_the_standard_library_and_each_other(self, tmp_path):
-        write(
-            tmp_path, "services/chunking/a.py", "import re\nfrom app.services.chunking.b import B\n"
-        )
-        write(tmp_path, "services/chunking/c.py", "import qdrant_client\n")
-
-        found = import_violations(tmp_path, rule_for("services/chunking"))
-
-        assert [v.path for v in found] == ["services/chunking/c.py"]
-
-    def test_only_the_registry_may_read_the_chunking_settings(self, tmp_path):
-        text = "from app.core.settings.chunking import ChunkingSettings\n"
-        write(tmp_path, "services/chunking/registry.py", text)
-        write(tmp_path, "services/chunking/section.py", text)
-
-        found = import_violations(tmp_path, rule_for("services/chunking"))
-
-        assert [v.path for v in found] == ["services/chunking/section.py"]
-
-    def test_only_the_recursive_strategy_may_use_langchain(self, tmp_path):
-        write(tmp_path, "services/chunking/recursive.py", "from langchain.text_splitter import X\n")
-        write(tmp_path, "services/chunking/fixed.py", "from langchain.text_splitter import X\n")
-        write(tmp_path, "services/chunking/other.py", "import langchain_community\n")
-
-        found = import_violations(tmp_path, rule_for("services/chunking"))
-
-        assert sorted(v.path for v in found) == [
-            "services/chunking/fixed.py",
-            "services/chunking/other.py",
-        ]
-
     def test_services_must_not_import_the_api_layer(self, tmp_path):
         write(tmp_path, "services/ok.py", "from app.core.settings import settings\n")
-        write(tmp_path, "services/chunking/bad.py", "from app.api.endpoints import chat\n")
+        write(tmp_path, "services/bookstore/bad.py", "from app.api.endpoints import chat\n")
 
         found = import_violations(tmp_path, rule_for("services"))
 
-        assert [v.path for v in found] == ["services/chunking/bad.py"]
+        assert [v.path for v in found] == ["services/bookstore/bad.py"]
 
     @pytest.mark.parametrize(
         "statement",
@@ -153,9 +122,9 @@ class TestImportRules:
         assert import_violations(tmp_path, rule_for("api"))
 
     def test_relative_imports_are_ignored(self, tmp_path):
-        write(tmp_path, "services/chunking/a.py", "from .b import c\n")
+        write(tmp_path, "core/settings/a.py", "from .b import c\n")
 
-        assert import_violations(tmp_path, rule_for("services/chunking")) == []
+        assert import_violations(tmp_path, rule_for("core/settings")) == []
 
     def test_a_custom_rule_with_an_allow_list_and_a_file_exception(self, tmp_path):
         rule = ImportRule("pkg", allow=("good",), file_allow={"pkg/special.py": ("extra",)})
@@ -214,7 +183,7 @@ class TestEnvironmentRules:
 
 def test_a_clean_tree_has_no_violations_at_all(tmp_path):
     write(tmp_path, "core/settings/a.py", "from pydantic import Field\n")
-    write(tmp_path, "services/chunking/b.py", "import re\n")
+    write(tmp_path, "services/bookstore/b.py", "import re\n")
     write(tmp_path, "services/c.py", "from app.core.settings import settings\n")
     write(tmp_path, "api/d.py", "from app.services.c import x\n")
 

@@ -45,7 +45,7 @@ Dependencies point one way: `app/api` -> `app/services` -> `app/core/settings`.
 - `app/core/settings` imports nothing else from `app` (only the standard library, pydantic and pydantic-settings).
 - `app/services` never imports `app/api`.
 - `app/api` never imports `qdrant_client`, `litellm` or `langchain*` directly; it goes through a service.
-- `app/services/chunking` strategies import only the standard library and each other. Two exceptions: `registry.py` reads `app.core.settings.chunking`, and `recursive.py` uses `langchain.text_splitter`.
+- There is one retrieval engine, the book store (`app/services/bookstore/`). The command line (`app/cli`) and the web app (`app/api`, through `bookstore/library.py`) both use it, so an upload and `ike.py ingest` load a file the same way. Do not add a second ingestion or vector-store path.
 - Only `app/core/settings` reads `os.environ` or `os.getenv`. One known exception: `services/llm_providers/shared/__init__.py` checks provider API keys that way. It is listed with its reason in `ENV_ALLOWLIST` (`backend/tests/architecture/boundary_rules.py`); the suite fails once the exception is no longer needed, so remove the entry when you fix it.
 
 ## Configuration
@@ -55,34 +55,14 @@ All configuration lives in `backend/app/core/settings/`, one module per concern,
 | Group | Variables |
 |---|---|
 | app | `PROJECT_NAME`, `REDIS_URL` |
-| vector store | `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_COLLECTION` |
-| embeddings | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION` |
-| chunking | `CHUNKING_STRATEGY`, `CHUNKING_MAX_CHARS`, `CHUNKING_OVERLAP_CHARS` |
-| retrieval | `RETRIEVAL_LIMIT`, `RETRIEVAL_SCORE_THRESHOLD`, `RETRIEVAL_EXPAND_SECTION` (reserved, no effect yet) |
-| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` |
+| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (chat only; `DEFAULT_MODEL` and `OLLAMA_BASE_URL` are not read yet, `app/services/llm.py` has its own defaults) |
 | book store | `BOOKS_QDRANT_URL`, `BOOKS_OLLAMA_URL`, `BOOKS_COLLECTION`, `BOOKS_DATA_DIR`, `BOOKS_EMBEDDING_MODEL`, `BOOKS_EMBEDDING_DIMENSION`, `BOOKS_PIECE_CHARS`, `BOOKS_SECTION_CHARS`, `BOOKS_RESULT_CHARS`, `BOOKS_MIN_SIMILARITY`, `BOOKS_BATCH_SIZE` |
 
 - To add a setting: add a field to the right module (or a new module and a field on `Settings` in `__init__.py`), give it a default that keeps current behaviour, add validation limits, add the variable to the table above, and add tests in `backend/tests/settings/`.
 - Existing variable names are the deployment contract (docker-compose, `.env`). Do not rename them without a migration note.
 - Values are validated when the app starts, but a misspelt variable name is silently ignored.
-- Changing `EMBEDDING_MODEL` changes the vector size, so it needs a new Qdrant collection.
-
-## Chunking
-
-Strategies live in `backend/app/services/chunking/` and are chosen by `CHUNKING_STRATEGY`:
-
-- `recursive` (default): LangChain's recursive splitter; the same chunks uploads produced before chunking was configurable.
-- `fixed`: plain character windows, a simple baseline.
-- `section`: splits Markdown at headings and packs whole sentences; code fences and tables are never split.
-
-To add a strategy:
-
-1. Add a module in `app/services/chunking/` with a class taking `(max_chars, overlap_chars)` and a `chunk(document) -> list[Chunk]` method. Standard library only.
-2. Register it in `registry.py` and add its name to `ChunkingStrategy` in `app/core/settings/chunking.py`. A test fails if the two disagree.
-3. Add tests in `backend/tests/services/chunking/`. The contract test in `test_chunk_registry.py` runs for every registered name automatically.
-4. Document it in the list above.
-
-Every chunk carries `section_id` (`<source>:p<page>:s<ordinal>`), `heading` and `chunk_index`. Ingestion stores them in the vector payload and derives point ids from them, so changing the id format means re-ingesting. Re-ingesting a source replaces its chunks.
+- Changing `BOOKS_EMBEDDING_MODEL` changes the vectors, so it needs a new store (see Retrieval eval).
+- The `QDRANT_*`, `EMBEDDING_*`, `CHUNKING_*` and `RETRIEVAL_*` variables were removed with the old upload pipeline on 2026-12-18; they are ignored if still set.
 
 ## Book store
 
@@ -90,30 +70,35 @@ Every chunk carries `section_id` (`<source>:p<page>:s<ordinal>`), `heading` and 
 (`app/services/bookstore/figures/`) are pieces with a negative position: search uses them to
 find a page and returns that page's own text. Changing its model, piece size or text extraction means loading every book again.
 
+The web app uses the same store through `app/services/bookstore/library.py`. `/api/chat` answers
+from `search` results and returns them in the `X-Sources` header, numbered as the answer cites
+them. `/api/ingest` saves an upload in `BOOKS_DATA_DIR/uploads/` and loads it as a background job
+(`GET /api/ingest/<job_id>` gives its status); uploads load one at a time and jobs live in memory only.
+
 ## Testing
 
-Run from `backend/`:
+Run from `backend/`, after `uv sync` (packages are pinned in `uv.lock`; add one with `uv add`):
 
-- `pytest -q` (settings are in `pytest.ini` only; a `[tool.pytest.ini_options]` block in `pyproject.toml` would be ignored)
-- `ruff check .` and `ruff format --check .`
-- `mypy app --ignore-missing-imports --explicit-package-bases` (it reports 8 known errors in `chat.py`, `ingest.py` and `llm_providers/shared` at the time of writing; do not add new ones)
+- `uv run pytest -q` (settings are in `pytest.ini` only; a `[tool.pytest.ini_options]` block in `pyproject.toml` would be ignored)
+- `uv run ruff check .` and `uv run ruff format --check .`
+- `uv run mypy app --ignore-missing-imports --explicit-package-bases` (it reports 4 known errors in `llm_providers/shared` at the time of writing; do not add new ones)
 
 Rules:
 
-- Unit tests must not need Qdrant, Ollama or the network. Use fakes (see `tests/services/ingestion/conftest.py`).
+- Unit tests must not need Qdrant, Ollama or the network. Use fakes (see `tests/book_fakes.py`).
 - Tests mirror the source layout, and test file names must be unique across the tree because test folders have no `__init__.py`.
-- When behaviour changes, change its test in the same commit and say so in the commit message. `test_ingest_characterization.py` pins existing ingestion behaviour.
+- When behaviour changes, change its test in the same commit and say so in the commit message.
 
 ## Working Agreements for Agents
 
 - Edit freely: `backend/app/`, `backend/tests/`, and this file.
-- Ask first: dependency or version changes (`requirements.txt`, `pyproject.toml`), `docker-compose.yml`, Dockerfiles, `frontend/`, CI or pre-commit configuration, environment variable names, public endpoint paths or response shapes, and Qdrant payload field names or the point id format (which need a re-ingest).
+- Ask first: dependency or version changes (`pyproject.toml`, `uv.lock`), `docker-compose.yml`, Dockerfiles, `frontend/`, CI or pre-commit configuration, environment variable names, public endpoint paths or response shapes, and Qdrant payload field names or the point id format (which need a re-ingest).
 - Never: commit `.env` files or secrets, skip hooks (`--no-verify`), push or force-push unless asked, or rewrite history.
 - Commits: `type(scope): outcome`, subject at most 72 characters, a body covering the behaviour change, the problem and the approach. One logical change per commit, together with its tests.
 
 ## Retrieval eval
 
-Run `python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
+Run `uv run python -m evals.run` (and `--mode vector`) from `backend/` before and after changing the
 embedding model, its prompts, piece or section sizes, text extraction or ranking. It needs the
 real books loaded, Qdrant and Ollama, and compares with `backend/evals/baseline-<mode>.json`;
 `--save` replaces the baseline. The `figure` questions ask about a diagram on one page; they

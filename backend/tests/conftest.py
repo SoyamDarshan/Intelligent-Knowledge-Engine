@@ -74,12 +74,3 @@ def temp_env_vars():
     yield
     os.environ.clear()
     os.environ.update(original_env)
-
-
-@pytest.fixture
-def sample_documents():
-    """Sample document data for testing."""
-    return [
-        {"content": "Test document 1", "source": "doc1.txt", "page": 1},
-        {"content": "Test document 2", "source": "doc2.pdf", "page": 5},
-    ]

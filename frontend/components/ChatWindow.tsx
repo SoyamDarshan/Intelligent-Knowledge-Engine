@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageBubble } from './MessageBubble';
+import { MessageBubble, Source } from './MessageBubble';
 import { InputArea } from './InputArea';
 import { UploadZone } from './UploadZone';
 import { Bot, Settings, Sparkles, Cpu } from 'lucide-react';
@@ -8,6 +8,16 @@ import { cn } from '@/lib/utils';
 interface Message {
     role: 'user' | 'agent';
     content: string;
+    sources?: Source[];
+}
+
+// The book passages the backend gave the model, numbered as the answer cites them.
+function readSources(response: Response): Source[] {
+    try {
+        return JSON.parse(response.headers.get('X-Sources') || '[]');
+    } catch {
+        return [];
+    }
 }
 
 export function ChatWindow() {
@@ -43,11 +53,26 @@ export function ChatWindow() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     message: content,
-                    history: messages.map(m => ({ role: m.role, content: m.content }))
+                    // Skip the greeting; the model API calls its own turns "assistant".
+                    history: messages.slice(1).map(m => ({
+                        role: m.role === 'agent' ? 'assistant' : 'user',
+                        content: m.content,
+                    }))
                 }),
             });
 
+            if (!response.ok) {
+                const body = await response.json().catch(() => ({}));
+                const reason = body.detail || `the server answered ${response.status}`;
+                setMessages(prev => {
+                    const newArr = [...prev];
+                    newArr[newArr.length - 1] = { role: 'agent', content: `⚠️ **No answer**: ${reason}` };
+                    return newArr;
+                });
+                return;
+            }
             if (!response.body) throw new Error("No response body");
+            const sources = readSources(response);
 
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
@@ -62,7 +87,7 @@ export function ChatWindow() {
                     agentContent += chunk;
                     setMessages(prev => {
                         const newArr = [...prev];
-                        newArr[newArr.length - 1] = { role: 'agent', content: agentContent };
+                        newArr[newArr.length - 1] = { role: 'agent', content: agentContent, sources };
                         return newArr;
                     });
                 }
@@ -119,7 +144,7 @@ export function ChatWindow() {
 
                 <div className="flex-1 overflow-y-auto px-4 md:px-32 py-8 space-y-10 scroll-smooth custom-scrollbar">
                     {messages.map((msg, idx) => (
-                        <MessageBubble key={idx} role={msg.role} content={msg.content} />
+                        <MessageBubble key={idx} role={msg.role} content={msg.content} sources={msg.sources} />
                     ))}
                     {isStreaming && (
                         <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-500 pl-4">

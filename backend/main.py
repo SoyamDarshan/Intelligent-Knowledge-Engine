@@ -4,19 +4,24 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="RAG Agent API")
 
-# CORS Setup
+# Only the chat frontend may call the API from a browser. With "*", any page open in the
+# browser could read the books and start uploads on this machine.
+FRONTEND_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=FRONTEND_ORIGINS,
+    allow_credentials=False,  # the frontend sends no cookies
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    expose_headers=["X-Sources"],  # the passages an answer was given, read by the chat UI
 )
 
 # Routes
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 app.include_router(ingest.router, prefix="/api/ingest", tags=["ingest"])
 app.include_router(providers.router, prefix="/api/providers", tags=["providers"])
+
 
 @app.get("/")
 async def root():
