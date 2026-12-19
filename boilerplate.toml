@@ -2,7 +2,7 @@
 # Edit the values below, then run "boilerplate bootstrap".
 
 # allowed: the version of boilerplate that wrote this file (set by boilerplate)
-version = "0.7.1"
+version = "0.7.2"
 
 # allowed: auto, free, pro, team, enterprise
 plan = "auto"

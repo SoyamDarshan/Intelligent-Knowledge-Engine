@@ -1,4 +1,4 @@
-# managed by boilerplate sha256=0db5672a6b16847915332293f0c4432f9652270432f1e626749155afe63a9e46
+# managed by boilerplate sha256=1c1bdd2cb68ae551e7e23ddc7c8e809e1520266321a1914be9041edd9a909fd1
 name: ci
 on:
   push:
@@ -165,6 +165,8 @@ jobs:
           scan-type: fs
           scan-ref: .
           severity: HIGH,CRITICAL
+          # Only findings that have a fixed version: an unfixed one has no upgrade to make.
+          ignore-unfixed: true
           exit-code: "1"
       - name: Build image (backend)
         run: docker build -t ci-image:scan-backend backend
@@ -174,6 +176,8 @@ jobs:
           scan-type: image
           image-ref: ci-image:scan-backend
           severity: HIGH,CRITICAL
+          # Only findings that have a fixed version: an unfixed one has no upgrade to make.
+          ignore-unfixed: true
           exit-code: "1"
       - name: Build image (frontend)
         run: docker build -t ci-image:scan-frontend frontend
@@ -183,6 +187,8 @@ jobs:
           scan-type: image
           image-ref: ci-image:scan-frontend
           severity: HIGH,CRITICAL
+          # Only findings that have a fixed version: an unfixed one has no upgrade to make.
+          ignore-unfixed: true
           exit-code: "1"
   ci-gate:
     if: always()
