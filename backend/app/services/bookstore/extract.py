@@ -32,7 +32,7 @@ def read_book(path: Path) -> Book:
     with pymupdf.open(path) as document:  # type: ignore[no-untyped-call]
         if document.needs_pass:
             raise ValueError("the PDF is password protected")
-        pages = [_clean_characters(page.get_text()) for page in document]
+        pages = [_clean_characters(str(page.get_text())) for page in document]
         labels = [page.get_label() or "" for page in document]
         outline = [(level, title, page) for level, title, page in document.get_toc() if page > 0]
     return Book(

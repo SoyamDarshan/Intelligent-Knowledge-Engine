@@ -37,10 +37,10 @@ class FakeIndex:
     def count(self, book_id):
         return sum(1 for b, _ in self.points.values() if b == book_id)
 
-    def search(self, query, limit, book_ids):
+    def search(self, query: str, limit: int, book_ids: list[int] | None) -> list[tuple[int, float]]:
         words = set(query.lower().split())
         scored = [
-            (i, len(words & set(text.lower().split())))
+            (i, float(len(words & set(text.lower().split()))))
             for i, (book, text) in self.points.items()
             if book_ids is None or book in book_ids
         ]

@@ -1,8 +1,9 @@
 """LLM service - unified interface using LiteLLM."""
 
 from collections.abc import AsyncGenerator
+from typing import cast
 
-from litellm import acompletion
+from litellm import CustomStreamWrapper, acompletion
 
 from app.services.llm_providers.shared import list_provider_catalog
 
@@ -47,7 +48,8 @@ async def get_llm_response(
         # - Standardized error handling
     )
 
-    async for chunk in response:
+    # stream=True gives a CustomStreamWrapper; the declared type also allows ModelResponse.
+    async for chunk in cast(CustomStreamWrapper, response):
         if content := chunk.choices[0].delta.content:
             yield content
 
