@@ -31,3 +31,11 @@ def test_other_ollama_errors_fail_at_once(monkeypatch):
 
     with pytest.raises(StoreUnavailable, match="model not found"):
         index.embed("Book", ["text"])
+
+
+def test_gives_up_after_the_last_wait(monkeypatch):
+    busy = [httpx.Response(500, text=BUSY) for _ in range(len(vectors._RETRY_WAITS) + 1)]
+    index = index_answering(monkeypatch, busy)
+
+    with pytest.raises(StoreUnavailable, match="dial tcp"):
+        index.embed("Book", ["text"])

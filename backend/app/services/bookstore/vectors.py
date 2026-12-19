@@ -46,17 +46,17 @@ class VectorIndex:
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
         with _reach(f"embedding with {self.model} at {self._config.ollama_url}"):
-            for wait in (*_RETRY_WAITS, None):
-                response = self._http.post(
-                    "/api/embed",
-                    json={"model": self.model, "input": texts, "truncate": False},
-                )
-                if response.status_code == 200:
-                    break
+            body = {"model": self.model, "input": texts, "truncate": False}
+            for wait in _RETRY_WAITS:
+                response = self._http.post("/api/embed", json=body)
                 # A long load can use up Windows' sockets inside Ollama; they free in minutes.
-                if wait is None or "dial tcp" not in response.text:
-                    raise StoreUnavailable(f"Ollama: {response.text.strip()}")
+                if response.status_code == 200 or "dial tcp" not in response.text:
+                    break
                 time.sleep(wait)
+            else:
+                response = self._http.post("/api/embed", json=body)
+            if response.status_code != 200:
+                raise StoreUnavailable(f"Ollama: {response.text.strip()}")
             embeddings: list[list[float]] = response.json()["embeddings"]
             return embeddings
 

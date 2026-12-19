@@ -17,14 +17,16 @@ def _has_figure(page: pymupdf.Page) -> bool:
     share = sum(abs(box) for box in boxes) / (abs(page.rect) or 1)
     if _PICTURE_SHARE[0] < share < _PICTURE_SHARE[1]:
         return True
-    return bool(_CAPTION.search(page.get_text())) and len(page.get_drawings()) > _DRAWN_PATHS
+    return bool(_CAPTION.search(str(page.get_text()))) and len(page.get_drawings()) > _DRAWN_PATHS
 
 
 def figure_pages(path: Path) -> list[int]:
     """Page numbers, counted from 1."""
     pymupdf.TOOLS.mupdf_display_errors(False)
     with pymupdf.open(path) as document:
-        return [number for number, page in enumerate(document, start=1) if _has_figure(page)]
+        return [
+            number for number, page in enumerate(document.pages(), start=1) if _has_figure(page)
+        ]
 
 
 def page_png(path: Path, number: int, dpi: int = SEARCH_DPI) -> bytes:

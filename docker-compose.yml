@@ -36,20 +36,44 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.7.4
     restart: unless-stopped
+    # No privilege gain inside the container; the root filesystem is read-only and
+    # writes go to the volumes and a /tmp in memory.
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - "6333:6333"
     volumes:
       - qdrant_data:/qdrant/storage
+      - qdrant_snapshots:/qdrant/snapshots
 
   # Task Queue Broker
   redis:
     image: redis:alpine
+    # No privilege gain inside the container; the root filesystem is read-only and
+    # writes go to the volumes and a /tmp in memory.
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
 
   # Local LLM Server
   ollama:
     image: ollama/ollama
+    # No privilege gain inside the container; the root filesystem is read-only and
+    # writes go to the volumes and a /tmp in memory.
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - "11434:11434"
     volumes:
@@ -57,4 +81,6 @@ services:
 
 volumes:
   qdrant_data:
+  qdrant_snapshots:
+  redis_data:
   ollama_data:

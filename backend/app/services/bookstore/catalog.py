@@ -59,9 +59,36 @@ class StoredPiece:
 _FIGURE_BASE = -1_000_000
 
 
-_BOOK_SELECT = """SELECT b.id, b.path, b.name, b.hash, b.year, b.pages,
-    (SELECT COUNT(*) FROM pieces p WHERE p.book_id = b.id) FROM books b"""
-_PIECE_SELECT = "SELECT id, book_id, position, page, section, text FROM pieces"
+# Every query is one literal; values go in as ? parameters, never into the SQL text.
+_BOOKS_BY_NAME = (
+    "SELECT b.id, b.path, b.name, b.hash, b.year, b.pages,"
+    " (SELECT COUNT(*) FROM pieces p WHERE p.book_id = b.id) FROM books b ORDER BY b.name"
+)
+_BOOK_BY_PATH = (
+    "SELECT b.id, b.path, b.name, b.hash, b.year, b.pages,"
+    " (SELECT COUNT(*) FROM pieces p WHERE p.book_id = b.id) FROM books b WHERE b.path = ?"
+)
+_BOOK_BY_HASH = (
+    "SELECT b.id, b.path, b.name, b.hash, b.year, b.pages,"
+    " (SELECT COUNT(*) FROM pieces p WHERE p.book_id = b.id) FROM books b WHERE b.hash = ?"
+)
+_PIECES_ON_PAGE = (
+    "SELECT id, book_id, position, page, section, text FROM pieces"
+    " WHERE book_id = ? AND position >= 0 AND page = ? ORDER BY position"
+)
+_PIECE_BEFORE_PAGE = (
+    "SELECT id, book_id, position, page, section, text FROM pieces"
+    " WHERE book_id = ? AND position >= 0 AND page < ? ORDER BY position DESC LIMIT 1"
+)
+_PIECE_BY_ID = "SELECT id, book_id, position, page, section, text FROM pieces WHERE id = ?"
+_SECTION_PIECES = (
+    "SELECT id, book_id, position, page, section, text FROM pieces"
+    " WHERE book_id = ? AND section = ? ORDER BY position"
+)
+_SPAN_PIECES = (
+    "SELECT id, book_id, position, page, section, text FROM pieces"
+    " WHERE book_id = ? AND position BETWEEN ? AND ? ORDER BY position"
+)
 
 
 def match_expression(query: str) -> str:
@@ -81,14 +108,14 @@ class Catalog:
         self._db.close()
 
     def books(self) -> list[BookRecord]:
-        return [BookRecord(*row) for row in self._db.execute(f"{_BOOK_SELECT} ORDER BY b.name")]
+        return [BookRecord(*row) for row in self._db.execute(_BOOKS_BY_NAME)]
 
     def book_by_path(self, path: str) -> BookRecord | None:
-        row = self._db.execute(f"{_BOOK_SELECT} WHERE b.path = ?", (path,)).fetchone()
+        row = self._db.execute(_BOOK_BY_PATH, (path,)).fetchone()
         return BookRecord(*row) if row else None
 
     def book_by_hash(self, digest: str) -> BookRecord | None:
-        row = self._db.execute(f"{_BOOK_SELECT} WHERE b.hash = ?", (digest,)).fetchone()
+        row = self._db.execute(_BOOK_BY_HASH, (digest,)).fetchone()
         return BookRecord(*row) if row else None
 
     def remove(self, path: str) -> None:
@@ -172,14 +199,11 @@ class Catalog:
 
     def text_on_page(self, book_id: int, page: int) -> list[StoredPiece]:
         """The text pieces starting on a page, else the one running onto it."""
-        where = f"{_PIECE_SELECT} WHERE book_id = ? AND position >= 0"
-        rows = self._db.execute(f"{where} AND page = ? ORDER BY position", (book_id, page))
+        rows = self._db.execute(_PIECES_ON_PAGE, (book_id, page))
         found = [StoredPiece(*row) for row in rows]
         if found:
             return found
-        row = self._db.execute(
-            f"{where} AND page < ? ORDER BY position DESC LIMIT 1", (book_id, page)
-        ).fetchone()
+        row = self._db.execute(_PIECE_BEFORE_PAGE, (book_id, page)).fetchone()
         return [StoredPiece(*row)] if row else []
 
     def save_vectors(self, ids: list[int], vectors: list[list[float]]) -> None:
@@ -203,21 +227,15 @@ class Catalog:
         return str(self._db.execute("SELECT value FROM meta WHERE key = 'model'").fetchone()[0])
 
     def piece(self, piece_id: int) -> StoredPiece | None:
-        row = self._db.execute(f"{_PIECE_SELECT} WHERE id = ?", (piece_id,)).fetchone()
+        row = self._db.execute(_PIECE_BY_ID, (piece_id,)).fetchone()
         return StoredPiece(*row) if row else None
 
     def section(self, book_id: int, section: int) -> list[StoredPiece]:
-        rows = self._db.execute(
-            f"{_PIECE_SELECT} WHERE book_id = ? AND section = ? ORDER BY position",
-            (book_id, section),
-        )
+        rows = self._db.execute(_SECTION_PIECES, (book_id, section))
         return [StoredPiece(*row) for row in rows]
 
     def span(self, book_id: int, first: int, last: int) -> list[StoredPiece]:
-        rows = self._db.execute(
-            f"{_PIECE_SELECT} WHERE book_id = ? AND position BETWEEN ? AND ? ORDER BY position",
-            (book_id, first, last),
-        )
+        rows = self._db.execute(_SPAN_PIECES, (book_id, first, last))
         return [StoredPiece(*row) for row in rows]
 
     def keyword_search(self, query: str, limit: int, book_ids: list[int] | None) -> list[int]:
