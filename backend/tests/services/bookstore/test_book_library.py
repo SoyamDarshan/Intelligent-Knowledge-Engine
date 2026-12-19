@@ -1,10 +1,10 @@
 """The book store as the web app uses it: search for chat, and uploads loaded as jobs."""
 
 import pytest
+
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.library import Library, context_prompt, safe_name, sources
 from app.services.bookstore.search import Passage
-
 from book_fakes import FakeIndex
 
 

@@ -1,6 +1,6 @@
 """Cut a book into small pieces, each belonging to a section."""
 
-from bisect import bisect_right
+from bisect import bisect_right  # noqa: I001 baseline
 from dataclasses import dataclass
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter

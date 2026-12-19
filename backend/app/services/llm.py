@@ -1,6 +1,6 @@
 """LLM service - unified interface using LiteLLM."""
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator  # noqa: I001 baseline
 from typing import cast
 
 from litellm import CustomStreamWrapper, acompletion

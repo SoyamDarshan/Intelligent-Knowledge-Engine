@@ -1,4 +1,4 @@
-import httpx
+import httpx  # noqa: I001 baseline
 import pytest
 
 from app.core.settings.books import BooksSettings

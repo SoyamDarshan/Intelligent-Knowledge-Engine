@@ -1,6 +1,6 @@
 """AGENTS.md states the same limits and settings the code and tests enforce."""
 
-import re
+import re  # noqa: I001 baseline
 from pathlib import Path
 
 import pytest

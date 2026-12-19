@@ -1,0 +1,22 @@
+{
+  "components/ChatWindow.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "components/InputArea.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "components/MessageBubble.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "components/UploadZone.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  }
+}

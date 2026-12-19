@@ -1,6 +1,6 @@
 """Embeddings from Ollama and the book collection in Qdrant. Points carry no text."""
 
-import time
+import time  # noqa: I001 baseline
 from collections.abc import Iterator
 from contextlib import contextmanager
 

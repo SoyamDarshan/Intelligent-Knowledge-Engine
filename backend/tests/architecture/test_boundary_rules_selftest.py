@@ -1,6 +1,6 @@
 """The rule checkers detect what they claim to, shown on small made-up trees."""
 
-from pathlib import Path
+from pathlib import Path  # noqa: I001 baseline
 
 import pytest
 

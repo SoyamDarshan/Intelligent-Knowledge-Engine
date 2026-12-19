@@ -1,0 +1,53 @@
+# managed by boilerplate sha256=e90fa9d2908f99db037743ffab2d5247dc5abb2adb9964d7668324a45671edc9
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: "/backend"
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: "/backend"
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 7

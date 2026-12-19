@@ -4,7 +4,7 @@ The addresses default to localhost because the commands run on the host while Qd
 a container; docker-compose sets them for the backend container.
 """
 
-from pathlib import Path
+from pathlib import Path  # noqa: I001 baseline
 
 from pydantic import Field
 from pydantic_settings import SettingsConfigDict

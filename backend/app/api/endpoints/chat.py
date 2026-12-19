@@ -1,4 +1,4 @@
-import json
+import json  # noqa: I001 baseline
 from collections.abc import AsyncGenerator
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -32,7 +32,7 @@ async def _answer(request: ChatRequest, prompt: str) -> AsyncGenerator[str, None
 
 
 @router.post("/")
-async def chat(request: ChatRequest, library: Library = Depends(shared_library)):
+async def chat(request: ChatRequest, library: Library = Depends(shared_library)):  # noqa: B008 baseline
     if request.provider not in PROVIDER_TO_LITELLM:
         raise HTTPException(status_code=400, detail=f"Unknown provider: {request.provider}")
     found = []

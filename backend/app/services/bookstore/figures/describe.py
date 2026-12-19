@@ -1,6 +1,6 @@
 """Ask a local vision model what the figures on a page show."""
 
-import base64
+import base64  # noqa: I001 baseline
 import time
 from typing import Protocol
 

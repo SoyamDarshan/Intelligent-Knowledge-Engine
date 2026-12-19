@@ -1,6 +1,6 @@
 """The real backend tree obeys the size and layering rules written down in AGENTS.md."""
 
-from pathlib import Path
+from pathlib import Path  # noqa: I001 baseline
 
 import pytest
 

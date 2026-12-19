@@ -1,6 +1,6 @@
 """Figure descriptions find a page; the page's own text is what comes back."""
 
-import json
+import json  # noqa: I001 baseline
 from pathlib import Path
 from types import SimpleNamespace
 

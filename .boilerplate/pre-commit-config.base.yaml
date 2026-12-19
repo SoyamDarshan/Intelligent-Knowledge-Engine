@@ -1,0 +1,149 @@
+# managed by boilerplate sha256=ef966a54d4aec7405024f703a5c8b2d6ec7010719a1d8ee5d98ce4cb4aa566ee
+# Used locally and by CI (hooks job runs the pre-commit stage; Semgrep and OSV run at pre-push).
+# pyright and pytest run through `uv run --with`, so the repo need not declare them.
+default_install_hook_types: [pre-commit, pre-push]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-yaml
+        # pnpm 12 writes pnpm-lock.yaml as two YAML documents; the default check rejects that.
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: end-of-file-fixer
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        files: ^\.github/workflows/.*\.ya?ml$
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix", "--extend-select", "C90,S,B,I,UP,N,E,W,PLR0913,PLR0912,PLR0915", "--extend-ignore", "E501,S603,S607", "--config", "lint.mccabe.max-complexity = 10", "--config", "lint.pylint.max-args = 5", "--config", "lint.pylint.max-branches = 10", "--config", "lint.pylint.max-statements = 40", "--config", "lint.extend-per-file-ignores = {\"tests/**\" = [\"S101\", \"S105\", \"S106\"], \"**/test_*.py\" = [\"S101\", \"S105\", \"S106\"]}"]
+        files: ^backend/
+        exclude: ^\.boilerplate/
+      - id: ruff-format
+        files: ^backend/
+        exclude: ^\.boilerplate/
+  - repo: local
+    hooks:
+      - id: "gitleaks"
+        name: "gitleaks"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "https://github.com/gitleaks/gitleaks#installing", "gitleaks", "--", "gitleaks", "git", "--pre-commit", "--staged", "--redact", "--config", ".gitleaks.toml"]
+        pass_filenames: false
+        verbose: true
+        stages: [pre-commit]
+      - id: block-env-files
+        name: block-env-files
+        language: fail
+        entry: ".env files hold secrets; commit .env.example instead"
+        files: (^|/)\.env(\.(?!example$|sample$)[^/]+)?$
+      - id: size-check
+        name: size-check
+        language: python
+        entry: python .boilerplate/hooks/size_check.py
+        pass_filenames: true
+        always_run: true
+        require_serial: true
+        stages: [pre-commit]
+      - id: boilerplate-update
+        name: boilerplate-update
+        language: python
+        entry: python .boilerplate/hooks/update_check.py
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: no-new-suppressions
+        name: no-new-suppressions
+        language: python
+        entry: python .boilerplate/hooks/no_new_suppressions.py
+        pass_filenames: false
+        stages: [pre-commit]
+      - id: "semgrep"
+        name: "semgrep"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--hint", "Docker Desktop, https://docs.docker.com/get-docker/", "--semgrepignore", "docker", "--", "docker", "run", "--rm", "-v", "{cwd}:/src", "-w", "/src", "semgrep/semgrep@sha256:67518c174185a2043fdbed16c70631b79209499b3671178e7194379b48295a0d", "semgrep", "scan", "--config", "p/default", "--error", "--metrics", "off", "--jobs", "4", "--files"]
+        # Scans only the files being pushed; CI passes --all-files and scans them all.
+        # Leave folders out in .semgrepignore: the hook applies it to the file names.
+        pass_filenames: true
+        require_serial: true
+        verbose: true
+        stages: [pre-push]
+      - id: "osv-scanner"
+        name: "osv-scanner"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--hint", "Docker Desktop, https://docs.docker.com/get-docker/", "--skip-unless-file", "uv.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,Cargo.lock", "--skip-message", "osv-scanner: no lockfiles found, nothing to scan", "docker", "--", "docker", "run", "--rm", "-v", "{cwd}:/src", "-w", "/src", "ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde", "scan", "source", "-r", ".", "--allow-no-lockfiles"]
+        pass_filenames: false
+        verbose: true
+        always_run: true
+        stages: [pre-push]
+      - id: "uv-lock-check"
+        name: "uv-lock-check"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "https://docs.astral.sh/uv/getting-started/installation/", "--cd", "backend", "uv", "--", "uv", "lock", "--check"]
+        pass_filenames: false
+        verbose: true
+        stages: [pre-commit]
+        files: ^backend/(pyproject[.]toml|uv[.]lock)$
+      - id: "pyright"
+        name: "pyright"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "https://docs.astral.sh/uv/getting-started/installation/", "--cd", "backend", "uv", "--", "uv", "run", "--with", "pyright==1.1.414", "pyright"]
+        pass_filenames: false
+        verbose: true
+        always_run: true
+        stages: [pre-push]
+      - id: "pytest"
+        name: "pytest"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "https://docs.astral.sh/uv/getting-started/installation/", "--cd", "backend", "uv", "--", "uv", "run", "--with", "pytest==9.2.0", "pytest"]
+        pass_filenames: false
+        verbose: true
+        always_run: true
+        stages: [pre-push]
+      - id: "eslint"
+        name: "eslint"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "pnpm, https://pnpm.io/installation", "--cd", "frontend", "pnpm", "--", "pnpm", "--config.pm-on-fail=ignore", "--config.verify-deps-before-run=error", "exec", "eslint", "--fix", "--rule", "{\"complexity\": [\"error\", 10], \"max-depth\": [\"error\", 4], \"max-params\": [\"error\", 5], \"max-lines-per-function\": [\"error\", {\"max\": 50, \"skipBlankLines\": true, \"skipComments\": true}]}", "."]
+        pass_filenames: false
+        verbose: true
+        stages: [pre-commit]
+        files: ^frontend/
+      - id: "prettier"
+        name: "prettier"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "pnpm, https://pnpm.io/installation", "--cd", "frontend", "pnpm", "--", "pnpm", "--config.pm-on-fail=ignore", "--config.verify-deps-before-run=error", "exec", "prettier", "--write", "."]
+        pass_filenames: false
+        verbose: true
+        stages: [pre-commit]
+        files: ^frontend/
+      - id: "tsc"
+        name: "tsc"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "pnpm, https://pnpm.io/installation", "--cd", "frontend", "pnpm", "--", "pnpm", "--config.pm-on-fail=ignore", "--config.verify-deps-before-run=error", "exec", "tsc", "--noEmit"]
+        pass_filenames: false
+        verbose: true
+        always_run: true
+        stages: [pre-push]
+      - id: "vitest"
+        name: "vitest"
+        language: python
+        entry: python .boilerplate/hooks/warn-if-missing.py
+        args: ["--require", "--hint", "pnpm, https://pnpm.io/installation", "--cd", "frontend", "pnpm", "--", "pnpm", "--config.pm-on-fail=ignore", "--config.verify-deps-before-run=error", "exec", "vitest", "run"]
+        pass_filenames: false
+        verbose: true
+        always_run: true
+        stages: [pre-push]

@@ -4,12 +4,12 @@ import json
 from types import SimpleNamespace
 
 import pytest
+
 from app.cli import books as cli
 from app.services.bookstore.catalog import Catalog
 from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.ingest import Ingestor
 from app.services.bookstore.search import Searcher
-
 from book_fakes import FakeIndex
 
 

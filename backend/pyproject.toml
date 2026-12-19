@@ -53,7 +53,8 @@ environments = [
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-src = ["app", "tests"]
+# The folders that hold the project's own packages: `app` sits in this folder.
+src = [".", "tests"]
 exclude = [
     ".git",
     "__pycache__",
