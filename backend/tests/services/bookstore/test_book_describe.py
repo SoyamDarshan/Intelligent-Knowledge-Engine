@@ -55,3 +55,41 @@ def test_an_empty_answer_is_an_error(monkeypatch):
     describer = describer_answering(monkeypatch, [httpx.Response(200, json={"response": ""})])
     with pytest.raises(ValueError, match="no answer"):
         describer.describe(b"png")
+
+
+def test_a_server_error_without_a_known_phrase_is_retried(monkeypatch):
+    ok = httpx.Response(200, json={"response": "A chart."})
+    describer = describer_answering(monkeypatch, [httpx.Response(503, text="overloaded"), ok])
+    assert describer.describe(b"png") == "A chart."
+
+
+@pytest.mark.parametrize(
+    "text", ["CUDA error: an illegal memory access", "cudaMalloc: out of memory"]
+)
+def test_a_graphics_card_error_is_retried(monkeypatch, text):
+    ok = httpx.Response(200, json={"response": "A chart."})
+    describer = describer_answering(monkeypatch, [httpx.Response(500, text=text), ok])
+    assert describer.describe(b"png") == "A chart."
+
+
+def test_the_waiting_is_bounded_and_the_error_is_the_last_one(monkeypatch):
+    waits = []
+    monkeypatch.setattr(describe.time, "sleep", waits.append)
+    cards = [httpx.Response(500, text="CUDA error") for _ in range(len(describe._RETRY_WAITS) + 1)]
+    describer = describer_answering(monkeypatch, cards)
+    monkeypatch.setattr(describe.time, "sleep", waits.append)
+    with pytest.raises(StoreUnavailable, match="CUDA error"):
+        describer.describe(b"png")
+    assert sum(waits) == sum(describe._RETRY_WAITS) <= 300
+
+
+def test_a_client_error_that_names_no_card_is_not_retried(monkeypatch):
+    describer = describer_answering(monkeypatch, [httpx.Response(400, text="bad image")])
+    with pytest.raises(StoreUnavailable, match="bad image"):
+        describer.describe(b"png")
+
+
+def test_the_prompt_version_is_recorded_and_checked(monkeypatch):
+    assert describer_answering(monkeypatch, []).prompt_version == describe.PROMPT_VERSION
+    with pytest.raises(ValueError, match="no prompt version"):
+        describe.OllamaDescriber("http://ollama", prompt_version="v99")
