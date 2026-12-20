@@ -17,7 +17,7 @@ from app.services.bookstore.catalog import Catalog
 from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.figures.describe import DEFAULT_MODEL, OllamaDescriber
 from app.services.bookstore.figures.pages import page_png
-from app.services.bookstore.figures.run import FigureLoader
+from app.services.bookstore.figures.run import FigureLoader, Redo
 from app.services.bookstore.ingest import Ingestor, find_book
 from app.services.bookstore.search import MAX_LIMIT, Searcher
 from app.services.bookstore.vectors import VectorIndex
@@ -37,6 +37,17 @@ def _count(value: str) -> int:
     if number < 0:
         raise argparse.ArgumentTypeError("must be 0 or more")
     return number
+
+
+def _pages(value: str) -> tuple[int, ...]:
+    found: set[int] = set()
+    try:
+        for part in value.split(","):
+            first, _, last = part.partition("-")
+            found.update(range(int(first), int(last or first) + 1))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("use numbers like 5,7,9-12") from error
+    return tuple(sorted(found))
 
 
 def parser() -> argparse.ArgumentParser:
@@ -59,6 +70,10 @@ def parser() -> argparse.ArgumentParser:
     figures = commands.add_parser("figures", help="describe figure pages so search finds them")
     figures.add_argument("--book", help="only this book: its name or full path")
     figures.add_argument("--model", default=DEFAULT_MODEL, help="Ollama vision model")
+    figures.add_argument("--redo-pages", type=_pages, default=(), help="PDF pages, e.g. 5,7,9-12")
+    figures.add_argument("--redo-old-prompt", action="store_true", help="made with an older prompt")
+    figures.add_argument("--redo-no-figure", action="store_true", help="pages judged no figure")
+    figures.add_argument("--backfill-only", action="store_true", help="only write legacy records")
     image = commands.add_parser("page-image", help="save a page of a PDF as a picture")
     image.add_argument("book", help="its name from the books command, or its full path")
     image.add_argument("page", type=int, help="PDF page, counted from 1")
@@ -83,6 +98,12 @@ def _page_image(catalog: Catalog, name: str, number: int) -> dict[str, object]:
     return {"book": book.name, "page": number, "image": str(target.resolve())}
 
 
+def _dropped(ingestor: Ingestor) -> dict[str, object]:
+    """Only when a replaced book had figure records, so the usual output stays as it was."""
+    lost = ingestor.figure_records_dropped
+    return {"figure_records_dropped": lost} if lost else {}
+
+
 def _progress(line: str) -> None:
     sys.stderr.write(line + "\n")
     sys.stderr.flush()
@@ -99,6 +120,10 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
             ]
         if args.command == "page-image":
             return OK, _page_image(catalog, args.book, args.page)
+        if args.command == "figures" and args.redo_pages and not args.book:
+            raise BookNotFound("--redo-pages needs --book")
+        if args.command == "figures" and args.backfill_only:
+            return OK, {"backfilled": catalog.figures.backfill()}
         index = VectorIndex(config)
         if args.command == "search":
             searcher = Searcher(catalog, index, config.section_chars, config.result_chars)
@@ -107,7 +132,8 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
         if args.command == "figures":
             only = [find_book(catalog, args.book)] if args.book else None
             describer = OllamaDescriber(config.ollama_url, args.model)
-            done = FigureLoader(catalog, index, describer, _progress).run(only)
+            redo = Redo(args.redo_pages, args.redo_old_prompt, args.redo_no_figure)
+            done = FigureLoader(catalog, index, describer, _progress).run(only, redo)
             return (FILES_FAILED if done.failed else OK), asdict(done)
         ingestor = Ingestor(catalog, index, config.piece_chars, _progress)
         if args.command == "remove":
@@ -115,9 +141,10 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
             return OK, {"removed": gone.name, "passages_removed": gone.passages}
         if args.command == "update":
             report, removed = ingestor.update(args.book, args.file)
-            return (OK if removed else FILES_FAILED), {**asdict(report), "removed": removed}
+            output = {**asdict(report), "removed": removed, **_dropped(ingestor)}
+            return (OK if removed else FILES_FAILED), output
         report = ingestor.run(args.folders)
-        return (FILES_FAILED if report.failed else OK), asdict(report)
+        return (FILES_FAILED if report.failed else OK), {**asdict(report), **_dropped(ingestor)}
     finally:
         catalog.close()
 

@@ -81,6 +81,8 @@ class Ingestor:
         self._piece_chars = piece_chars
         self._progress = progress
         self._removed = False
+        # Books whose figure records went with the old copy: name -> records lost.
+        self.figure_records_dropped: dict[str, int] = {}
 
     def run(self, folders: Iterable[Path]) -> Report:
         files = find_files(folders)
@@ -153,6 +155,10 @@ class Ingestor:
     def _forget(self, path: str) -> None:
         record = self._catalog.book_by_path(path)
         if record is not None:
+            lost = self._catalog.figures.count(record.id)
+            if lost:
+                self.figure_records_dropped[record.name] = lost
+                self._progress(f"{record.name}: {lost} figure records go with the old copy")
             self._index.delete_book(record.id)
             self._catalog.remove(path)
             self._removed = True

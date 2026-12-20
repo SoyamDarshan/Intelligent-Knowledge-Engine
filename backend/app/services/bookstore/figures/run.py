@@ -1,4 +1,4 @@
-"""Describe every figure page once and make the descriptions searchable."""
+"""Describe every figure page once, or redo chosen pages, and make the descriptions searchable."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -6,8 +6,10 @@ from pathlib import Path
 
 from app.services.bookstore.catalog import BookRecord, Catalog
 from app.services.bookstore.errors import StoreUnavailable
-from app.services.bookstore.figures.describe import NO_FIGURE, Describer
-from app.services.bookstore.figures.pages import figure_pages, page_png
+from app.services.bookstore.figures.answer import FAILED, NO_FIGURE_STATUS, judge
+from app.services.bookstore.figures.describe import Describer
+from app.services.bookstore.figures.pages import SEARCH_DPI, figure_pages, figure_png
+from app.services.bookstore.figures.records import FigureRow, Provenance, search_text
 from app.services.bookstore.index import BookIndex
 from app.services.bookstore.ingest import check_model, short_title
 
@@ -19,6 +21,21 @@ class FigureReport:
     failed: list[dict[str, str]] = field(default_factory=list)
     # PDFs whose file is gone, so their pages cannot be looked at.
     missing_files: list[str] = field(default_factory=list)
+    backfilled: int = 0  # legacy figure records written this run, with no model call
+    redone: int = 0  # pages looked at again because the caller chose them
+
+
+@dataclass(frozen=True)
+class Redo:
+    """Which pages to look at again. Any one field is enough; the rest add to it."""
+
+    pages: tuple[int, ...] = ()  # these PDF pages (needs one book)
+    older_prompt: bool = False  # described with a prompt version other than the current one
+    no_figure: bool = False  # judged to hold no figure
+
+    @property
+    def chosen(self) -> bool:
+        return bool(self.pages or self.older_prompt or self.no_figure)
 
 
 class FigureLoader:
@@ -30,14 +47,16 @@ class FigureLoader:
         progress: Callable[[str], None] = lambda _: None,
     ) -> None:
         self._catalog = catalog
+        self._records = catalog.figures
         self._index = index
         self._describer = describer
         self._progress = progress
+        self._made_with = Provenance(describer.model, describer.prompt_version, SEARCH_DPI)
 
-    def run(self, books: list[BookRecord] | None = None) -> FigureReport:
+    def run(self, books: list[BookRecord] | None = None, redo: Redo | None = None) -> FigureReport:
         check_model(self._catalog, self._index)
         self._index.ensure()
-        report = FigureReport()
+        report = FigureReport(backfilled=self._records.backfill())
         for book in books if books is not None else self._catalog.books():
             path = Path(book.path)
             if path.suffix.lower() != ".pdf" or not book.passages:
@@ -45,30 +64,61 @@ class FigureLoader:
             if not path.is_file():
                 report.missing_files.append(book.name)
                 continue
-            self._book(book, path, report)
+            self._book(book, path, report, redo or Redo())
         return report
 
-    def _book(self, book: BookRecord, path: Path, report: FigureReport) -> None:
+    def _todo(self, book: BookRecord, path: Path, redo: Redo) -> list[int]:
+        if redo.chosen:
+            older = self._describer.prompt_version if redo.older_prompt else None
+            chosen = self._records.pages_to_redo(book.id, older, redo.no_figure)
+            return sorted({*redo.pages, *chosen})
         seen = self._catalog.figure_pages_seen(book.id)
-        todo = [page for page in figure_pages(path) if page not in seen]
+        waiting = {row.page for row in self._records.pending(book.id)}
+        return [page for page in figure_pages(path) if page not in seen and page not in waiting]
+
+    def _book(self, book: BookRecord, path: Path, report: FigureReport, redo: Redo) -> None:
+        for row in self._records.pending(book.id):  # described earlier, embedding failed
+            self._progress(f"{book.name}: page {row.page} (embedding a saved description)")
+            self._embed(book, row)
+            report.described += 1
+        todo = self._todo(book, path, redo)
         for number, page in enumerate(todo, start=1):
             self._progress(f"{book.name}: page {page} ({number}/{len(todo)})")
             try:
                 self._page(book, path, page, report)
+                report.redone += 1 if redo.chosen else 0
             except StoreUnavailable:
                 raise  # every later page would fail the same way
             except Exception as error:  # one bad page must not stop the run
                 message = f"{type(error).__name__}: {error}"
+                self._records.fail(book.id, page, message, self._made_with)
                 report.failed.append({"file": str(path), "page": str(page), "error": message})
 
     def _page(self, book: BookRecord, path: Path, page: int, report: FigureReport) -> None:
-        text = self._describer.describe(page_png(path, page))
-        if text.upper().startswith(NO_FIGURE):
-            self._catalog.add_figure(book.id, page, None, None)
+        verdict = judge(self._describer.describe(figure_png(path, page)))
+        if verdict.status == FAILED:
+            # An old description stays until a good answer replaces it.
+            self._records.fail(book.id, page, verdict.reason, self._made_with)
+            report.failed.append({"file": str(path), "page": str(page), "error": verdict.reason})
+            return
+        old = self._records.get(book.id, page)
+        if old is not None and old.piece_id is not None:
+            self._index.delete_points([old.piece_id])  # Qdrant first: a gap there heals on ingest
+        self._records.drop_page(book.id, page)
+        record = self._records.save(book.id, page, verdict, self._made_with)
+        if verdict.status == NO_FIGURE_STATUS:
+            self._records.finish(record, None)
             report.no_figure += 1
             return
-        vector = self._index.embed(short_title(book.name), [text])[0]
-        piece = self._catalog.add_figure(book.id, page, text, vector)
-        assert piece is not None  # noqa: S101 baseline
-        self._index.add(book.id, [piece], [vector])  # if lost, ingest restores it
+        self._embed(
+            book,
+            FigureRow(record, page, verdict.status, None, None, verdict.visual, verdict.labels),
+        )
         report.described += 1
+
+    def _embed(self, book: BookRecord, row: FigureRow) -> None:
+        text = search_text(row.visual or "", row.labels or None)
+        vector = self._index.embed(short_title(book.name), [text])[0]
+        piece = self._records.finish(row.id, vector)
+        if piece is not None:
+            self._index.add(book.id, [piece], [vector])  # if lost, ingest restores it

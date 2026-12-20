@@ -4,56 +4,15 @@ import json  # noqa: I001 baseline
 from pathlib import Path
 from types import SimpleNamespace
 
-import pymupdf
 import pytest
-from test_book_store import FakeIndex
+from book_fakes import FakeDescriber
 
 from app.cli import books as cli
-from app.services.bookstore.catalog import Catalog
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.figures.pages import figure_pages
 from app.services.bookstore.figures.run import FigureLoader
 from app.services.bookstore.ingest import Ingestor
 from app.services.bookstore.search import Searcher
-
-
-class FakeDescriber:
-    def __init__(self, answers):
-        self.answers = list(answers)
-        self.calls = 0
-
-    def describe(self, png):
-        assert png.startswith(b"\x89PNG")
-        self.calls += 1
-        answer = self.answers.pop(0)
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-
-def make_pdf(path, pages):
-    """``pages`` is a list of (text, has_picture)."""
-    doc = pymupdf.open()
-    picture = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False)
-    picture.clear_with(120)
-    for text, has_picture in pages:
-        page = doc.new_page()
-        page.insert_text((50, 60), text)
-        if has_picture:
-            page.insert_image(pymupdf.Rect(50, 100, 450, 500), pixmap=picture)
-    doc.save(path)
-
-
-@pytest.fixture
-def store(tmp_path):
-    folder = tmp_path / "books"
-    folder.mkdir()
-    make_pdf(folder / "Locks.pdf", [("Intro words.", False), ("The lease section.", True)])
-    catalog = Catalog(tmp_path / "data" / "books.db")
-    index = FakeIndex()
-    Ingestor(catalog, index, 100).run([folder])
-    yield SimpleNamespace(catalog=catalog, index=index, folder=folder, data=tmp_path / "data")
-    catalog.close()
 
 
 def describe(store, *answers):
