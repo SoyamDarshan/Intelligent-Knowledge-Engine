@@ -17,6 +17,9 @@ python <repo>/backend/ike.py figures [--book "<name or full path>"] [--model <vi
 python <repo>/backend/ike.py page-image "<book name or full path>" <page>
 ```
 
+`figures` also takes `--redo-pages 5,7,9-12` (with `--book`), `--redo-old-prompt`, `--redo-no-figure` and
+`--backfill-only`; see "Figure records" below.
+
 stdout is one JSON value in UTF-8. Progress and error messages go to stderr. A `.env` file in
 the current folder is read, as everywhere in the engine.
 
@@ -130,3 +133,37 @@ again after loading books, and it continues where it stopped. About 2 seconds a 
 
 Saves that PDF page under `BOOKS_DATA_DIR/pages`. Exit code 2 for an unknown book, a page
 out of range, a missing file or a book that is not a PDF. Needs neither Ollama nor Qdrant.
+
+## Figure records
+
+Added alongside the commands above; nothing documented earlier changes. `search` and `page-image`
+output is exactly as described, and `search` still never returns a description.
+
+`books.db` has a table `figures`, created when the store is opened (an old store gets it with no
+migration). It has one row per page the `figures` command judged: `status` (`described`,
+`no_figure` or `failed`), `reason`, the visual description, the words printed on the picture, the
+printed caption and number, the nearby text kept apart as `context` (never searched), the model, the
+prompt version, the render DPI, the time, and `piece_id`, the row in `pieces` that `search` uses.
+`idx` is 0 and `bbox` is empty: a row is a whole page for now. A described row has a piece, a
+`no_figure` or `failed` row has none.
+
+**Old stores.** The first `figures` run (or `figures --backfill-only`, which needs neither Ollama
+nor Qdrant) writes one legacy row per existing description (prompt version `v1`, model empty) and
+per page already judged no figure. It calls no model and changes neither `pieces` nor Qdrant, and a
+second run writes nothing. `figures` output gains `backfilled` (legacy rows written) and `redone`
+(pages looked at again).
+
+**Verdict.** Only the exact answer `NONE` means no figure. An answer that starts with it or has it
+in capitals elsewhere is stored as `failed` with a reason, not as a description, and is retried on
+the next run (exit code 1, as for any failed page).
+
+**Redo.** Redoing a page replaces its description in `books.db` and Qdrant; if the new answer is
+`failed`, the old description stays. `--redo-pages` takes PDF pages and needs `--book`;
+`--redo-old-prompt` takes every described page whose prompt version is not the current one (`v2`);
+`--redo-no-figure` takes every page judged no figure. With any redo option only those pages are
+looked at. A description is saved before it is embedded, so a failed embedding loses nothing: the
+next run embeds it without calling the model.
+
+**Changed books.** `ingest` of a changed file, and `update`, still start the new book without its
+figure records (as they always did with its descriptions). The JSON output of `ingest` and `update`
+now has `figure_records_dropped`, `{"book": records lost}`, only when something was lost.

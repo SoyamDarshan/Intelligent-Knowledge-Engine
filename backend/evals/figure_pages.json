@@ -1,0 +1,710 @@
+{
+ "about": "29 test pages of audit section B7 (23 known bad, 6 controls). 'page' is the PDF page counted from 1. must_say/must_not_say were written by looking at the page picture; 'unsure' lists what the viewer could not settle. Books are in E:\\Learning Guide\\animation_books\\ as <book>.pdf.",
+ "pages": [
+  {
+   "id": "P1",
+   "book": "Acting for Animators 3rd edition, Ed Hooks",
+   "page": 41,
+   "role": "known_bad",
+   "pattern": "eyesight",
+   "wrong_today": "lightbulb read as a button or faucet",
+   "pictures": 1,
+   "kinds": [
+    "line drawing"
+   ],
+   "must_say": [
+    "One black-and-white pen drawing of a cartoon man leaning at a steep slant",
+    "One arm is straight out pushing flat against a vertical wall; the other arm is raised high holding a lightbulb up to a round wall socket",
+    "There is a puddle with ripples on the floor at the bottom",
+    "A tap with a drip is drawn on the wall lower right, above the puddle; he is not using it",
+    "Text above and below is about emotion versus doing something to overcome an obstacle"
+   ],
+   "must_not_say": [
+    "that the figure holds a button or faucet instead of a lightbulb",
+    "that the figure is turning the faucet"
+   ],
+   "unsure": [
+    "The tap is a real drawn tap, not only a wall corner; the vertical line is the wall corner"
+   ]
+  },
+  {
+   "id": "P2",
+   "book": "Acting for Animators 3rd edition, Ed Hooks",
+   "page": 74,
+   "role": "known_bad",
+   "pattern": "names/captions from text",
+   "wrong_today": "top hat read as a monocle; caption invented from nearby text",
+   "pictures": 1,
+   "kinds": [
+    "line drawing"
+   ],
+   "must_say": [
+    "One pen drawing of a smirking cartoon man in a tall top hat and a long cape or coat",
+    "He tips the hat with one raised hand (hand at the brim)",
+    "He is bent forward, wears large shoes, and the cape flares out behind to the right",
+    "Below it is a heading 'Movement and Body Language' and a numbered list of senses 1 Sight to 4 Touch"
+   ],
+   "must_not_say": [
+    "that he holds a monocle",
+    "that there is more than one picture"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P3",
+   "book": "Blender Scripting with Python (Blender 4), Isabel Lupiani",
+   "page": 164,
+   "role": "known_bad",
+   "pattern": "mixed pictures; reference",
+   "wrong_today": "says 2 circles in stage 1, page has 3; caption refers to Figure 3-14",
+   "pictures": 1,
+   "kinds": [
+    "screenshot (Blender 3D viewport strip, 4 numbered stages)"
+   ],
+   "must_say": [
+    "One wide strip of four numbered stages 1, 2, 3, 4 on a dark grid",
+    "Stage 1 has three thin dotted circle outlines (small top, large middle, medium bottom), nothing filled",
+    "Stage 2 has the same circles but the top and bottom ones are filled black (bottom one with grid lines)",
+    "Stage 3 is a grey faceted barrel shape; stage 4 is a rounder orange/selected barrel with wireframe edges",
+    "Caption is Figure 3-13 (generate_barrel, radius_end=3, radius_mid=5, height=10, num_segments=16); text refers to Figure 3-14 and Listing 3-16 code"
+   ],
+   "must_not_say": [
+    "that stage 1 has two circles (it has three)",
+    "that Figure 3-14 is shown on this page"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P4",
+   "book": "Blender Scripting with Python (Blender 4), Isabel Lupiani",
+   "page": 77,
+   "role": "known_bad",
+   "pattern": "invented labels",
+   "wrong_today": "menu labels 'Swap' and 'Assgt' invented (real item 'Asset')",
+   "pictures": 1,
+   "kinds": [
+    "screenshot (Blender 4.2 window)"
+   ],
+   "must_say": [
+    "One Blender 4.2 screenshot, Figure 2-8, with the Object menu open in the 3D viewport",
+    "A white arrow points to the top entry, 'Simple Operator', which has a tooltip 'Python: bpy.ops.object.simple_operator()'",
+    "Other menu items include Transform, Set Origin, Mirror, Clear, Apply, Snap, Duplicate Objects, Join, Copy Objects, Paste Objects, Asset, Collection, Library Override, Relations, Parent, Modifiers, Constraints, Track, Shade Smooth, Animation, Rigid Body, Quick Effects, Convert, Show/Hide, Clean Up, Delete",
+    "Workspace tabs at top: Layout, Modeling (active), Sculpting, UV Editing, Texture Paint, Shading"
+   ],
+   "must_not_say": [
+    "menu items named 'Swap' or 'Assgt' (the real item is 'Asset')"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P5",
+   "book": "Color and Light, James Gurney",
+   "page": 66,
+   "role": "known_bad",
+   "pattern": "mixed pictures",
+   "wrong_today": "board/velvet and bust errors; several caption lines on the page",
+   "pictures": 5,
+   "kinds": [
+    "photograph",
+    "photograph",
+    "photograph",
+    "photograph of plaster cast bust",
+    "painting (oil)"
+   ],
+   "must_say": [
+    "Figure 1: photograph of two croquet balls, orange-red left and yellow right, on black",
+    "Figure 2: photograph of a green ball and a yellow ball on black (colours swapped by Photoshop per text)",
+    "Figure 3: wide photo of three croquet balls (green, red, yellow) with coloured glow spilling onto a surface behind them",
+    "Top right: photograph of a white plaster cast bust of a man's head with a red/pink strip, grey background",
+    "Bottom right: oil painting 'Toledo Alley, 2002, Oil on panel, 10 x 8 in.' of orange and yellow buildings on a street",
+    "Captions printed for Figures 1, 2 and 3 plus the Toledo Alley credit"
+   ],
+   "must_not_say": [
+    "that the shadow falls on a white board (balls sit on black velvet)",
+    "that the bust is a portrait painting"
+   ],
+   "unsure": [
+    "exact number of caption lines"
+   ]
+  },
+  {
+   "id": "P6",
+   "book": "Color and Light, James Gurney",
+   "page": 89,
+   "role": "known_bad",
+   "pattern": "art page missed",
+   "wrong_today": "judged no figure; full-page painting chapter opener",
+   "pictures": 1,
+   "kinds": [
+    "painting (full-page chapter opener)"
+   ],
+   "must_say": [
+    "One full-page oil painting with a black border",
+    "A sunlit white clapboard house with a porch and bunting, windows, a red fire hydrant and flowers at its base",
+    "A utility pole and rust-red steel trestle or bridge at right, green trees, blue sky, grey road in front",
+    "White title text at lower right: 'PAINT AND PIGMENTS'"
+   ],
+   "must_not_say": [
+    "that there is no picture",
+    "that it is a photograph"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P7",
+   "book": "Drawing Dynamic Hands, Burne Hogarth",
+   "page": 33,
+   "role": "known_bad",
+   "pattern": "mixed pictures",
+   "wrong_today": "'bottom two diagrams'; page has one hand and a schematic",
+   "pictures": 3,
+   "kinds": [
+    "pencil/ink drawing",
+    "pencil/ink drawing",
+    "small diagram (schematic)"
+   ],
+   "must_say": [
+    "Heading 'FINGERS IN STRESS POSITIONS' (printed page 36)",
+    "Upper large drawing of a hand seen from the palm side with forearm, fingers and thumb splayed, with ellipses and arrows",
+    "One lower large hand with fingers and thumb more outstretched, thumb and little finger moving toward each other",
+    "A smaller faint schematic at left showing the wavelike arc with arrows",
+    "Shaded muscular rendering with arrows and ellipses marking the arcs"
+   ],
+   "must_not_say": [
+    "two diagrams at the bottom (it is one lower hand plus a small schematic)"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P8",
+   "book": "Drawn to Life Volume 1, Walt Stanchfield",
+   "page": 210,
+   "role": "known_bad",
+   "pattern": "generic sketch",
+   "wrong_today": "vague, no craft idea, count slightly off",
+   "pictures": 5,
+   "kinds": [
+    "loose ink sketches (five clusters)"
+   ],
+   "must_say": [
+    "Five clusters of quick black pen sketches, page printed 191 (Walt Stanchfield)",
+    "Top left: one seated heavy man with a cloak/blanket",
+    "Top right: three standing figures in a row, one in a striped/ribbed vest, others with capes or skirts and hats",
+    "Middle left: a running or throwing figure holding a round object (glove or ball) ; middle right: two top-hatted figures bowing/leaning toward each other on a ground line",
+    "Bottom: group of about eight figures in period costume, including a skeleton at right and a woman in a big gown"
+   ],
+   "must_not_say": [
+    "vague 'figures in period attire' with no sketches described",
+    "exactly six drawings"
+   ],
+   "unsure": [
+    "exact figure counts inside clusters"
+   ]
+  },
+  {
+   "id": "P9",
+   "book": "Drawn to Life Volume 1, Walt Stanchfield",
+   "page": 295,
+   "role": "known_bad",
+   "pattern": "generic sketch; invented caption",
+   "wrong_today": "vague; says 'connected through captions' that do not exist",
+   "pictures": 3,
+   "kinds": [
+    "icon (small blue curve)",
+    "sketch group",
+    "sketch group"
+   ],
+   "must_say": [
+    "A small blue curved bent-line mark under the line 'it looks like this'",
+    "First group: six quick pencil sketches of seated/leaning figures with bent backs (five in a row plus one lower centre)",
+    "Second group: four standing, stooped figures with a belly protrusion in loose pencil",
+    "No captions are printed under the sketches; the text paragraphs above and below explain them",
+    "Page printed 276"
+   ],
+   "must_not_say": [
+    "that the pictures are connected through captions"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P10",
+   "book": "Framed Ink, Marcos Mateu-Mestre",
+   "page": 81,
+   "role": "known_bad",
+   "pattern": "body text as label",
+   "wrong_today": "paraphrases of body text shown as printed labels",
+   "pictures": 2,
+   "kinds": [
+    "illustration (wide dark ink-and-wash)",
+    "simplified black/grey diagram"
+   ],
+   "must_say": [
+    "Wide dark illustration of a cowboy in a wide hat on horseback with a rifle, seen from behind-left, foreground in dark dry branches",
+    "Three tiny riders on horseback ride away in the distance at right, with a mesa landscape",
+    "A small block-shape black, grey and white schematic at lower right showing the composition simplified",
+    "Page heading 'COWBOYS Part 1: Keeping the camera on the same spot'; page number 080"
+   ],
+   "must_not_say": [
+    "that phrases like 'cowboy dominant' are printed labels on the picture (they are paraphrases of body text)"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P11",
+   "book": "The Illusion of Life Disney Animation, Frank Thomas and Ollie Johnston",
+   "page": 97,
+   "role": "known_bad",
+   "pattern": "mixed pictures; names/captions from text",
+   "wrong_today": "names and captions attached to the wrong pictures",
+   "pictures": 2,
+   "kinds": [
+    "photograph (black-and-white)",
+    "line drawing"
+   ],
+   "must_say": [
+    "Photo: a man seen from behind drawing at a desk while his face shows reflected in a mirror in front of him, with a drawing of Pluto's face on the paper",
+    "Below it, a line drawing of a dog character (Pluto) crouching on all fours with a worried look",
+    "Caption: 'Animator Norm Ferguson searches for the right expression to draw on Pluto.' belongs to these two pictures",
+    "Top right a round label 'MICKEY MOUSE' with side text 'Animator: Frank Thomas - The Pointer' (text, not a picture of a person)",
+    "Heading '5. Cartoon Comes of Age'; page 93"
+   ],
+   "must_not_say": [
+    "that names or captions on the page belong to other pictures",
+    "that the Mickey Mouse badge is a character picture"
+   ],
+   "unsure": [
+    "whether the Pluto drawing wears skates"
+   ]
+  },
+  {
+   "id": "P12",
+   "book": "The Illusion of Life Disney Animation, Frank Thomas and Ollie Johnston",
+   "page": 86,
+   "role": "known_bad",
+   "pattern": "eyesight",
+   "wrong_today": "projector label read as 19, page says 18",
+   "pictures": 1,
+   "kinds": [
+    "photograph (black-and-white)"
+   ],
+   "must_say": [
+    "One black-and-white photograph under the title 'SWEATBOX'",
+    "About seven men crowd close, some in suspenders, looking down at a machine at right",
+    "Machine at right is a Moviola with a printed label reading 'WDP 18'",
+    "Caption at left: 'The first Moviola with film flapping and clacking as it goes under the viewing lens. Walt studies a test as the animators try to see over his shoulder.'",
+    "Page number 82"
+   ],
+   "must_not_say": [
+    "that the label reads 19",
+    "that it is a drawing"
+   ],
+   "unsure": [
+    "exact head count (about 7)"
+   ]
+  },
+  {
+   "id": "P13",
+   "book": "The Illusion of Life Disney Animation, Frank Thomas and Ollie Johnston",
+   "page": 199,
+   "role": "known_bad",
+   "pattern": "names/captions from text",
+   "wrong_today": "three figures, top one not named from the text",
+   "pictures": 3,
+   "kinds": [
+    "small drawing in circle",
+    "illustration (ribbon badge)",
+    "illustration (rosette badge)"
+   ],
+   "must_say": [
+    "Top right: small round vignette with a sketch of a small cricket character wearing a top hat (Jiminy Cricket per the book's text; name not printed on the picture)",
+    "Middle: red/pink ribbon reading 'BIG BOMB for WORST SKETCH of the WEEK'",
+    "Bottom: yellow rosette reading 'THE ACADEMY OF 1st PRIZE STORY SKETCH ARTISTS'",
+    "Caption beside them explains Bomb of the Week and the 1st Prize award",
+    "Section heading 'Storyman', page 195"
+   ],
+   "must_not_say": [
+    "that the top figure is just 'a character with a hat'",
+    "that there are no pictures"
+   ],
+   "unsure": [
+    "whether the name Jiminy is attached to this page's picture by any printed word"
+   ]
+  },
+  {
+   "id": "P14",
+   "book": "The Illusion of Life Disney Animation, Frank Thomas and Ollie Johnston",
+   "page": 273,
+   "role": "known_bad",
+   "pattern": "art page missed",
+   "wrong_today": "small vignette judged no figure",
+   "pictures": 1,
+   "kinds": [
+    "small line drawing in circle"
+   ],
+   "must_say": [
+    "One small circular vignette top right with a pen sketch of a crouching cartoon dog character with motion lines (Pluto per the brief)",
+    "The rest of the page is two columns of text about color, color models and Jiminy Cricket, page 269"
+   ],
+   "must_not_say": [
+    "that the page has no picture"
+   ],
+   "unsure": [
+    "that the character is Pluto; it is small and sketchy"
+   ]
+  },
+  {
+   "id": "P15",
+   "book": "The Illusion of Life Disney Animation, Frank Thomas and Ollie Johnston",
+   "page": 496,
+   "role": "known_bad",
+   "pattern": "invented content",
+   "wrong_today": "invented a storyboard",
+   "pictures": 1,
+   "kinds": [
+    "grid of animation drawings/frames (sketch board)"
+   ],
+   "must_say": [
+    "A big layout of about 15 framed frames in four rows on black bars, cut off at the right edge",
+    "Mostly pencil sketches of small mice hauling a large ornate key, plus a few colour film frames (one reddish stairs frame, one in the lower right with a small mouse)",
+    "Top-left frame shows a plump round character sitting",
+    "Text above is about dog characters Perdita and Pongo, with no picture of dogs",
+    "Page number 492"
+   ],
+   "must_not_say": [
+    "that the frames show dogs",
+    "a storyboard described with invented story details or captions (no captions are printed)"
+   ],
+   "unsure": [
+    "whether to call it a storyboard; it is a layout of sketch frames and film frames"
+   ]
+  },
+  {
+   "id": "P16",
+   "book": "Light for Visual Artists 2020 edition, Richard Yot",
+   "page": 66,
+   "role": "known_bad",
+   "pattern": "mixed pictures; reference",
+   "wrong_today": "roles of sketch and photo reversed; caption says compare with the photo above",
+   "pictures": 2,
+   "kinds": [
+    "painting (painted sketch)",
+    "diagram"
+   ],
+   "must_say": [
+    "Top: a loose painted sketch of a stone stairway with low walls and green foliage at right; it is the sketch, not the photograph",
+    "Caption says compare this sketch to the reference photograph above (the photo is not on this page)",
+    "Heading 'Overcast light'",
+    "Below: diagram of a grey sphere on a flat ground with green corners, with arrows coming from the sky and bounced arrows from the ground",
+    "Sky area grey-blue gradient"
+   ],
+   "must_not_say": [
+    "that the top image is the reference photograph",
+    "that there is a photograph on this page"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P17",
+   "book": "Picture This How Pictures Work 25th anniversary edition, Molly Bang",
+   "page": 30,
+   "role": "known_bad",
+   "pattern": "mixed pictures",
+   "wrong_today": "wolf direction and which triangle is the eye wrong",
+   "pictures": 1,
+   "kinds": [
+    "graphic illustration (black, white, red)"
+   ],
+   "must_say": [
+    "One flat black-and-white graphic on a grey panel with two small red triangles",
+    "The wolf's head with jagged white teeth faces LEFT, low at the bottom",
+    "The red triangle at right on the wolf is its eye; the left red triangle is Little Red Riding Hood",
+    "Caption: 'I return to the wolf with the more pointed red eye. What feature could I add to the wolf to make it yet more frightening?'"
+   ],
+   "must_not_say": [
+    "that the wolf faces right",
+    "that both red triangles are the wolf's eyes"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P18",
+   "book": "Timing for Animation 3rd edition 40th anniversary, Harold Whitaker and John Halas",
+   "page": 179,
+   "role": "known_bad",
+   "pattern": "generic sketch",
+   "wrong_today": "repeats the caption, nothing about the drawings",
+   "pictures": 6,
+   "kinds": [
+    "line drawings (animation cycle poses)"
+   ],
+   "must_say": [
+    "Left column is a tiger walking right in three poses labelled 9, 13, 17, with a partly cut off pair of feet above",
+    "Right column is a deer walking right in the same three numbered frames 9, 13, 17",
+    "Each pose has a black shadow on the ground",
+    "Caption 'FIG 54 Parts of cycles of a tiger and a deer walking...'; the deer lifts legs high and bouncy, the tiger is crouched"
+   ],
+   "must_not_say": [
+    "only the caption (the page has the drawings)"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P19",
+   "book": "Vision Color and Composition for Film, Hans P Bacher",
+   "page": 50,
+   "role": "known_bad",
+   "pattern": "art page missed",
+   "wrong_today": "judged no figure; full-page illustration",
+   "pictures": 1,
+   "kinds": [
+    "illustration (full-page, dark blue)"
+   ],
+   "must_say": [
+    "One full-page dark blue night scrapyard illustration",
+    "A large heap of stacked wrecked cars in the middle, with a bicycle leaning at the front",
+    "A small cat silhouette sits on top of the heap at right",
+    "Bare tree branches across the top, bright streak of light at left",
+    "No text on the page"
+   ],
+   "must_not_say": [
+    "that the page has no picture"
+   ],
+   "unsure": [
+    "the light streak at left is a scan glare, not part of the art"
+   ]
+  },
+  {
+   "id": "P20",
+   "book": "Vision Color and Composition for Film, Hans P Bacher",
+   "page": 107,
+   "role": "known_bad",
+   "pattern": "colours wrong",
+   "wrong_today": "gradient bar colours wrong",
+   "pictures": 9,
+   "kinds": [
+    "photograph of a book spread",
+    "color swatch strips",
+    "color study squares",
+    "gradient bars"
+   ],
+   "must_say": [
+    "Heading in large capitals: 'HOW LIGHT, DARK OR SATURATED A COLOR APPEARS IS RELATIVE TO THE COLORS SURROUNDING IT'",
+    "Top left: two horizontal strips of colour swatches labelled 'COLOR PALETTES / SWATCHES' (yellow, coral, grey, dark; light blue, pink-brown, greens, navy)",
+    "Left: four framed squares each with a pink-red square on a different background (dark, orange, white, blue)",
+    "Right, three bars: black-to-white gradient with two grey squares; blue-to-pink-to-orange gradient with four dark red squares; black-to-orange gradient with two dark red squares",
+    "Page number 109"
+   ],
+   "must_not_say": [
+    "wrong gradient colours (they are black to white; blue-pink-orange; black to orange)"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P21",
+   "book": "Vision Color and Composition for Film, Hans P Bacher",
+   "page": 175,
+   "role": "known_bad",
+   "pattern": "art page missed",
+   "wrong_today": "judged no figure; full-width landscape",
+   "pictures": 1,
+   "kinds": [
+    "illustration (flat colour, full-width)"
+   ],
+   "must_say": [
+    "A full-width flat-colour illustration at the top of the page: a road running to a vanishing point through orange, red and brown desert hills",
+    "Dark blue distant hills and big stylised clouds in a blue sky",
+    "Road has a yellow/orange line",
+    "Below it, three columns of body text about film formats; page number 177"
+   ],
+   "must_not_say": [
+    "that the page has no picture"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P22",
+   "book": "The Visual Story 3rd edition, Bruce Block",
+   "page": 33,
+   "role": "known_bad",
+   "pattern": "claims not in picture",
+   "wrong_today": "claims convergence the picture does not show",
+   "pictures": 1,
+   "kinds": [
+    "diagram"
+   ],
+   "must_say": [
+    "One flat diagram: an orange-red rectangle with a black outline centred in a light-blue rectangle with a black outline",
+    "The edges are all straight and parallel; no lines converge",
+    "Heading 'THE DEPTH CUES'; subheading '1. Convergence'",
+    "Text below says the frontal plane has parallel lines and no depth"
+   ],
+   "must_not_say": [
+    "that it shows converging parallel lines",
+    "that it is a perspective drawing"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "P23",
+   "book": "The Animators Survival Kit, Richard Williams",
+   "page": 224,
+   "role": "known_bad",
+   "pattern": "counting",
+   "wrong_today": "'eight rows'; count of face rows wrong (see unsure)",
+   "pictures": 1,
+   "kinds": [
+    "diagram (rows of face drawings)"
+   ],
+   "must_say": [
+    "Column heads EXTREME, BREAKDOWN (red), EXTREME",
+    "Each row has a smiling face, a red breakdown face, and a frowning face",
+    "I count eight rows of faces (not nine)",
+    "Handwritten notes at left (red and grey) such as 'Right, let's go somewhere else in the middle' and results at right such as 'More interest. More change', 'Gulp...', 'Oh, oh...'",
+    "Page number 219"
+   ],
+   "must_not_say": [
+    "that there are nine rows (I see eight)",
+    "that the layout is anything other than extreme/breakdown/extreme"
+   ],
+   "unsure": [
+    "the brief says nine rows; I count eight"
+   ]
+  },
+  {
+   "id": "C1",
+   "book": "Blender Scripting with Python (Blender 4), Isabel Lupiani",
+   "page": 131,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 1,
+   "kinds": [
+    "screenshot (Figure 3-2, two side-by-side panels)"
+   ],
+   "must_say": [
+    "Two Blender Properties-editor screenshots side by side, dark theme, showing a Mirror modifier on 'Cylinder'",
+    "Left panel has a big white '1' by the Merge slider (Merge 0.0010 m); right panel has a big white '2' with an arrow",
+    "Panels show Axis X Y Z, Bisect, Flip, Mirror Object, Clipping, Merge",
+    "Right panel shows a tooltip 'Merge Distance' with the Python name MirrorModifier.merge_threshold",
+    "Caption begins 'Figure 3-2. Finding the corresponding Blender Python API property to a modifier setting'; page number 113, chapter 3 Mesh Modeling Basics"
+   ],
+   "must_not_say": [
+    "that these are two different modifiers",
+    "that there is a 3D model render"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "C2",
+   "book": "Blender Scripting with Python (Blender 4), Isabel Lupiani",
+   "page": 280,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 1,
+   "kinds": [
+    "screenshot (Blender UI side panel)"
+   ],
+   "must_say": [
+    "One tall screenshot of a Blender sidebar panel, Figure 5-18",
+    "A highlighted panel titled FIRE_HYDRANT_GENERATOR with 'Generation Params:' and Object field 'fire_hydrant'",
+    "Fields: Num Segments 16, Pole Radius 3.00, Num Pole Levels 3, Num Dome Levels 3, Subsurf Level 2, Pole Bent Factor 1.00, Dome Bent Factor 1.00",
+    "Checkboxes: Subsurf checked, Cut Extra Loops for Subsurf checked, Stylize? unchecked",
+    "Buttons 'Generate' (marked 2) and 'Generate With Presets'; marker 1 is at the object-name field; panels Active Tool, Options, Transform above"
+   ],
+   "must_not_say": [
+    "a 3D hydrant render"
+   ],
+   "unsure": []
+  },
+  {
+   "id": "C3",
+   "book": "Lighting for Animation, Katatikarn and Tanzillo",
+   "page": 74,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 4,
+   "kinds": [
+    "3D render (greyscale)",
+    "3D render",
+    "3D render",
+    "3D render"
+   ],
+   "must_say": [
+    "Two figures (4.8 and 4.9), each with a left and right render of the same character",
+    "Character has a large lightbulb head and a small body holding a device",
+    "Fig 4.8 left is fill light only on white materials; right is key plus fill as final",
+    "Fig 4.9 left is bounce light only; right is key, fill and bounce in final image",
+    "Text sections 'Fill' and 'Bounce'; page 73"
+   ],
+   "must_not_say": [],
+   "unsure": []
+  },
+  {
+   "id": "C4",
+   "book": "The Animators Survival Kit, Richard Williams",
+   "page": 98,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 3,
+   "kinds": [
+    "diagram (eye arcs)",
+    "diagram (ball spacing)",
+    "title box"
+   ],
+   "must_say": [
+    "Top, two groups of little eye drawings along an arc, labelled BEFORE (uneven, jagged path) and AFTER (smooth arc)",
+    "Lower, two sequences of open circles as heavy billiard balls falling, with handwritten notes about speeding up versus slowing down",
+    "One handwritten note: 'Take a heavy billiard ball - it will speed up as it drops - won't it?' and 'But this is exactly what's in a perennially published instruction book for animators'",
+    "A rounded title box 'Getting more movement WITHIN the mass'",
+    "Page number 92"
+   ],
+   "must_not_say": [],
+   "unsure": []
+  },
+  {
+   "id": "C5",
+   "book": "Drawn to Life Volume 1, Walt Stanchfield",
+   "page": 36,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 2,
+   "kinds": [
+    "instructional sketch sequences (two columns)"
+   ],
+   "must_say": [
+    "Two columns of four steps each: left a flat open hand, right a fist",
+    "Handwritten labels: 'A DIFFICULT INBETWEEN HAND TO DRAW', 'FIND THE BASIC SHAPE...', 'INBETWEEN THAT SHAPE...', 'AND ADD THE DETAILS'",
+    "Right column labels: 'ANOTHER DIFFICULT HAND TO DRAW.', 'FIND THE BASIC SHAPE.', 'INBETWEEN THAT SHAPE...', 'AND ADD DETAILS'",
+    "Each step shows a pair of drawings (two hand drawings, then two box shapes, etc.) with an arrow up from the label",
+    "Chapter heading '11 Using Basic Shapes as Aid in Difficult Drawings'"
+   ],
+   "must_not_say": [],
+   "unsure": []
+  },
+  {
+   "id": "C6",
+   "book": "Timing for Animation 3rd edition 40th anniversary, Harold Whitaker and John Halas",
+   "page": 157,
+   "role": "control",
+   "pattern": "",
+   "wrong_today": "",
+   "pictures": 6,
+   "kinds": [
+    "line drawing diagrams"
+   ],
+   "must_say": [
+    "Fig 46 has six labelled panels A to F",
+    "A: diagonal rain tracks; B: finer, more distant rain tracks; C: raindrops hitting the ground (splashes) in a wide box",
+    "D: four-panel strip numbered 1 to 4 of a hand shaking a wet brush with water droplets",
+    "E and F: squares of wavy snow tracks with small circles, F with smaller flakes",
+    "Caption begins 'FIG 46 A Tracks for foreground rain cycle...'"
+   ],
+   "must_not_say": [],
+   "unsure": []
+  }
+ ]
+}
