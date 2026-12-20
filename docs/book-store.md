@@ -179,3 +179,42 @@ and is described with `v2`; the row says so in `reason`. v3 answers `SEEN` (the 
 page is asked again with `v2`, so a page counts as no figure only when both agree. The row keeps
 `given_text` (what the model was told) and `text_source` (JSON: case, PDF pages, usable words,
 whether it was cut). `evals/figure_pages_v3_comparison.md` has the 29-page comparison.
+
+## Figure records, version 4 (the current prompt)
+
+Nothing depends on a small model describing a picture well. A record holds:
+
+- **Pointing text**, stored exactly (white space made single) in table `figure_text`, each piece
+  with its PDF page and kind: `caption` (a sentence of the page that starts "Figure N"),
+  `names-the-figure` (a sentence on the page or up to two pages either side that names the same
+  figure number, or points by phrase: "the drawing above", "the sketch on page N"), and
+  `nearby text` (the page's own text, and the last and first 600 characters of the pages
+  around it). A "drawing above" on a neighbouring page may point at that page's drawing: the page
+  number is there for the reader to judge. Flags: `no_pointing_text` (no caption and no sentence
+  names the figure) and `noisy_text` (the text is mostly not words, a poor scan).
+- **The picture**, saved under `<data dir>/figures/<book id>/`: `p0012.png` (the page; for a scan
+  its own box) and `p0012_1.png`, `_2.png`... (crops, reading order) only where the PDF itself
+  gives two or more separate pictures, with no other image over 1.5% of the page, no vector
+  drawing and no overlap. Otherwise `crop_note` says why the whole page was kept ("a scanned page
+  is one image" and so on). A wrong crop is worse than none. Removing a book removes its folder.
+- **A label**, the only thing the model writes (prompt `v4`): number of pictures, kinds, figure
+  number and the words printed on the pictures, copied. It is always marked "label for finding the
+  page, not evidence". The model is told not to describe what the pictures show.
+- Beside these, the old description columns stay as they were. The migration (`ALTER TABLE ...`
+  for each new column) can be run again.
+
+The embedded text of a figure is the caption and naming sentences plus the label (the page's own
+words only when there is nothing else, cut at 800 characters). A figure hit in `search` has a
+`figure` key (book, `pdf_page`, `printed_page`, `pointing_text`, `image`, `crops`, `label`, `flags`);
+hits that are not figures are unchanged.
+
+### `figure --book NAME --page N`
+
+Prints the record of one PDF page (the same fields; `old_description` appears when an older
+description is still stored). Exit 2 with `no figure record for page N of <book>; pages with
+records: ...` when the page has none. `--book` (here and in `search`) answers `no book matches
+'<name>'; close names: ...` instead of an empty result.
+
+`figures --prompt v4` (the default) builds records; `--prompt v2` or `v3` keep the old behaviour.
+`evals/figure_records_run.py` builds records for the 29 pages without touching `books.db`; its
+output holds book text and goes outside the repository.
