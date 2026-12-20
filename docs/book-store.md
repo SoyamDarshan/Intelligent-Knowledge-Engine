@@ -167,3 +167,15 @@ next run embeds it without calling the model.
 **Changed books.** `ingest` of a changed file, and `update`, still start the new book without its
 figure records (as they always did with its descriptions). The JSON output of `ingest` and `update`
 now has `figure_records_dropped`, `{"book": records lost}`, only when something was lost.
+
+**Prompt version 3 (the book's text goes with the image).** `v3` is selectable beside `v1` and `v2`
+(`current` stays `v2`). For each page `figures/context.py` collects the page's own text plus
+sentences naming the same figure number on the two pages either side (`figure-numbers`), or
+sentences such as "the drawing above" or "the sketch on page N" (`pointer-phrases`), or, with
+neither, the nearest text before and after (`nearby-text`). The book text is capped at 3200
+characters. A page with fewer than 15 usable words, or mostly non-words (a noisy scan), gets no text
+and is described with `v2`; the row says so in `reason`. v3 answers `SEEN` (the picture alone) and
+`BOOK SAYS` (marked in the stored description as "The book text says"). If v3 answers `NONE`, the
+page is asked again with `v2`, so a page counts as no figure only when both agree. The row keeps
+`given_text` (what the model was told) and `text_source` (JSON: case, PDF pages, usable words,
+whether it was cut). `evals/figure_pages_v3_comparison.md` has the 29-page comparison.
