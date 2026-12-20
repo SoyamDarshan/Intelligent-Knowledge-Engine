@@ -73,3 +73,14 @@ def test_text_that_is_mostly_not_words_is_flagged_noisy_and_kept():
 
 def test_the_first_and_last_page_have_no_neighbour_beyond_the_book():
     assert [p.page for p in collect_pointing([WORDS], [], 1).pieces] == [1]
+
+
+def test_the_caption_of_a_neighbouring_figure_is_not_said_to_name_this_one():
+    pages = [
+        "Figure 4.7 The image on the left is lit by the key light only. " + WORDS,
+        "Figure 4.8 The image on the left is lit by the fill light only. " + WORDS,
+        "Figure 4.9 The image on the left is lit by the bounce light only. " + WORDS,
+    ]
+    found = collect_pointing(pages, [], 2)
+    assert found.of_kind(NAMES) == []
+    assert [p.text for p in found.of_kind(CAPTION)][0].startswith("Figure 4.8")

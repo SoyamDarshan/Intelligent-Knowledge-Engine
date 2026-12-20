@@ -60,6 +60,13 @@ def _edge(text: str, tail: bool) -> str:
     return cut.split(" ", 1)[-1] if tail else cut.rsplit(" ", 1)[0]
 
 
+def _names(sentence: str, numbers: set[str], close: bool, printed: str) -> bool:
+    """Does the sentence name this page's figure? A neighbour's own caption does not."""
+    if names_figure(sentence, numbers):
+        return True
+    return not _CAPTION_START.match(sentence) and points_at(sentence, close, printed)
+
+
 def _named(pages: list[str], page: int, printed: str) -> list[Piece]:
     """Sentences, here and two pages either side, that name this page's figure."""
     own = squash(pages[page - 1])
@@ -69,9 +76,7 @@ def _named(pages: list[str], page: int, printed: str) -> list[Piece]:
         for sentence in sentences(pages[number - 1]):
             if number == page and _CAPTION_START.match(sentence):
                 continue  # a caption, kept as such
-            if names_figure(sentence, numbers) or points_at(
-                sentence, abs(number - page) <= 1, printed
-            ):
+            if _names(sentence, numbers, abs(number - page) <= 1, printed):
                 found.append(Piece(number, NAMES, sentence))
     return found
 
