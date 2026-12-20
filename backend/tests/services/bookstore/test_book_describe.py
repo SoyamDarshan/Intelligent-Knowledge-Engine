@@ -5,7 +5,7 @@ import pytest
 
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.figures import describe
-from app.services.bookstore.figures.context import PageText
+from app.services.bookstore.figures.text.context import PageText
 
 BUSY = 'Post "http://127.0.0.1:1/tokenize": dial tcp 127.0.0.1:1: bind: no buffer space'
 

@@ -3,9 +3,9 @@
 from dataclasses import dataclass, replace
 
 from app.services.bookstore.catalog import BookRecord, Catalog, StoredPiece
-from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.index import BookIndex
-from app.services.bookstore.ingest import check_model
+from app.services.bookstore.ingest import check_model, no_book_message
 
 CANDIDATES = 20
 PER_BOOK = 2
@@ -22,14 +22,15 @@ class Passage:
     score: float
     text: str
     figure_page: int | None = None  # a figure on this page matched: look at the page itself
+    figure: dict[str, object] | None = None  # that figure's record, when it has a version 4 one
 
 
-def _flag(results: list[Passage], book: str, page: int) -> None:
+def _flag(results: list[Passage], book: str, page: int, record: dict[str, object] | None) -> None:
     """Mark the passage already returned that covers a matching figure's page."""
     for number, passage in enumerate(results):
         if passage.book == book and passage.page <= page <= passage.page_end:
             if passage.figure_page is None:
-                results[number] = replace(passage, figure_page=page)
+                results[number] = replace(passage, figure_page=page, figure=record)
             return
 
 
@@ -84,7 +85,7 @@ class Searcher:
         if book is not None:
             wanted = [i for i, record in books.items() if book.lower() in record.name.lower()]
             if not wanted:
-                return []
+                raise BookNotFound(no_book_message(self._catalog, book))
         check_model(self._catalog, self._index)
         nearest = [i for i, _ in self._index.search(query, CANDIDATES, wanted)]
         if not nearest:  # nothing is close in meaning: shared common words are not a match
@@ -113,6 +114,7 @@ class Searcher:
             if hit is None or hit.id in covered:
                 continue
             figure_page = hit.page if hit.is_figure else None
+            record = self._figure(books[hit.book_id], figure_page)
             chosen = self._passage_pieces(hit)
             if chosen and around:
                 chosen = self._catalog.span(
@@ -120,7 +122,7 @@ class Searcher:
                 )
             chosen = [p for p in chosen if p.id not in covered]
             if figure_page is not None and not chosen:
-                _flag(results, books[hit.book_id].name, figure_page)
+                _flag(results, books[hit.book_id].name, figure_page, record)
                 continue
             if diversify and per_book.get(hit.book_id, 0) >= PER_BOOK:
                 continue
@@ -130,14 +132,23 @@ class Searcher:
             used += len(text)
             covered.update(p.id for p in chosen)
             per_book[hit.book_id] = per_book.get(hit.book_id, 0) + 1
-            record = books[hit.book_id]
+            book = books[hit.book_id]
             first, last = chosen[0].page, chosen[-1].page
             if figure_page is not None:
                 first, last = min(first, figure_page), max(last, figure_page)
             results.append(
-                Passage(record.name, record.year, first, last, round(score, 5), text, figure_page)
+                Passage(
+                    book.name, book.year, first, last, round(score, 5), text, figure_page, record
+                )
             )
         return results
+
+    def _figure(self, book: BookRecord, page: int | None) -> dict[str, object] | None:
+        """The figure's version 4 record, if it has one: pointing text, picture and label."""
+        if page is None:
+            return None
+        found = self._catalog.figures.view(book.name, book.id, page, self._catalog.data_dir)
+        return found if found and "pointing_text" in found else None
 
     def _passage_pieces(self, hit: StoredPiece) -> list[StoredPiece]:
         """The book's own text for a match; a figure description is never returned."""

@@ -8,13 +8,13 @@ import pymupdf
 _CAPTION = re.compile(r"^\s*(Figure|FIGURE|Fig\.)\s*[\dIA-Z]+[.\-–]?\d*", re.M)
 # Share of the page covered by pictures: smaller is an icon, larger is usually a scanned page.
 _PICTURE_SHARE = (0.08, 0.85)
-_DRAWN_PATHS = 20
+DRAWN_PATHS = 20
 _SCAN_MIN_SHARE = 0.2
 _TEXT_INSIDE = 0.8  # share of the text layer's area that lies on the picture
 SEARCH_DPI = 110
 
 
-def _unique_boxes(page: pymupdf.Page) -> list[pymupdf.Rect]:
+def picture_boxes(page: pymupdf.Page) -> list[pymupdf.Rect]:
     """Image boxes inside the page; a box stored twice at the same place counts once."""
     seen: set[tuple[int, ...]] = set()
     boxes = []
@@ -35,7 +35,7 @@ def scan_box(page: pymupdf.Page) -> pymupdf.Rect | None:
     with no text are never taken for scans, so a born-digital picture page keeps its old
     treatment.
     """
-    boxes = _unique_boxes(page)
+    boxes = picture_boxes(page)
     words = page.get_text("words")
     if not boxes or not words:
         return None
@@ -57,7 +57,7 @@ def _has_figure(page: pymupdf.Page) -> bool:
     share = sum(abs(box) for box in boxes) / (abs(page.rect) or 1)
     if _PICTURE_SHARE[0] < share < _PICTURE_SHARE[1]:
         return True
-    return bool(_CAPTION.search(str(page.get_text()))) and len(page.get_drawings()) > _DRAWN_PATHS
+    return bool(_CAPTION.search(str(page.get_text()))) and len(page.get_drawings()) > DRAWN_PATHS
 
 
 def figure_pages(path: Path) -> list[int]:

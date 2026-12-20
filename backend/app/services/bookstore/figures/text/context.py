@@ -29,7 +29,7 @@ MIN_WORDS = 15
 MIN_WORD_SHARE = 0.5
 NONE = "none"
 
-_FIGURE = re.compile(r"\b(?:Figures?|Figs?\.?)\s*(\d[\w]*(?:[.\-–]\d+)*)", re.I)
+FIGURE = re.compile(r"\b(?:Figures?|Figs?\.?)\s*(\d[\w]*(?:[.\-–]\d+)*)", re.I)
 _PICTURE = r"(?:drawing|picture|illustration|diagram|photo(?:graph)?|chart|sketch|image|painting)"
 _DIRECTION = re.compile(
     rf"\b(?:the|this|these)\s+(?:\w+\s+){{0,2}}?{_PICTURE}s?\s+"
@@ -69,14 +69,19 @@ class PageText:
         )
 
 
+def squash(text: str) -> str:
+    """Whitespace to single spaces; nothing else is changed."""
+    return " ".join(text.split())
+
+
 def _flat(text: str) -> str:
     """One line; a lost character between letters was an apostrophe, any other is dropped."""
     return " ".join(re.sub(r"(?<=\w)\ufffd(?=\w)", "'", text).replace("\ufffd", "").split())
 
 
-def _sentences(text: str) -> list[str]:
-    """Split at sentence ends; the full stop of "Fig." is not one."""
-    guarded = _ABBREVIATION.sub(lambda m: m.group(1) + "\u2024", _flat(text))
+def sentences(text: str) -> list[str]:
+    """Split at sentence ends; the full stop of "Fig." is not one. The words are not changed."""
+    guarded = _ABBREVIATION.sub(lambda m: m.group(1) + "\u2024", squash(text))
     return [part.replace("\u2024", ".") for part in _SENTENCE.split(guarded) if part]
 
 
@@ -96,15 +101,15 @@ def _fit(text: str, cap: int) -> tuple[str, bool]:
     return (cut[: end + 1] if end > cap // 2 else cut.rsplit(" ", 1)[0]), True
 
 
-def _numbers(own: str) -> set[str]:
-    return {match.group(1).rstrip(".-–") for match in _FIGURE.finditer(own)}
+def figure_numbers(own: str) -> set[str]:
+    return {match.group(1).rstrip(".-–") for match in FIGURE.finditer(own)}
 
 
-def _names(sentence: str, numbers: set[str]) -> bool:
-    return any(m.group(1).rstrip(".-–") in numbers for m in _FIGURE.finditer(sentence))
+def names_figure(sentence: str, numbers: set[str]) -> bool:
+    return any(m.group(1).rstrip(".-–") in numbers for m in FIGURE.finditer(sentence))
 
 
-def _points(sentence: str, here: bool, printed: str) -> bool:
+def points_at(sentence: str, here: bool, printed: str) -> bool:
     """A sentence that points at a picture by phrase; direction words only count next door."""
     match = _ON_PAGE.search(sentence)
     return bool(printed and match and match.group(1) == printed) or (
@@ -119,9 +124,9 @@ def _pointing(
     found: list[tuple[int, str]] = []
     by_phrase = False
     for number in range(max(1, page - REACH), min(len(pages), page + REACH) + 1):
-        for sentence in _sentences(pages[number - 1]):
-            named = _names(sentence, numbers)
-            phrase = not named and _points(sentence, abs(number - page) <= 1, printed)
+        for sentence in sentences(pages[number - 1]):
+            named = names_figure(sentence, numbers)
+            phrase = not named and points_at(sentence, abs(number - page) <= 1, printed)
             if (named or phrase) and (number, sentence) not in found:
                 found.append((number, sentence))
                 by_phrase = by_phrase or phrase
@@ -166,7 +171,7 @@ def _render(parts: list[tuple[str, list[int], str, int]]) -> tuple[str, str, tup
 def collect(pages: list[str], labels: list[str], page: int) -> PageText:
     """The text to give the model with ``page`` (1-based); ``labels`` are the printed numbers."""
     own = _flat(pages[page - 1])
-    numbers = _numbers(own)
+    numbers = figure_numbers(own)
     printed = labels[page - 1] if page - 1 < len(labels) else ""
     extra, by_phrase = _pointing(pages, page, numbers, printed)
     own_fitted, _ = _fit(own, OWN_CAP)

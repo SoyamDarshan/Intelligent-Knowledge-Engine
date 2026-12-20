@@ -21,11 +21,11 @@ from pathlib import Path
 from app.core.settings import settings
 from app.services.bookstore.extract import Book, read_book
 from app.services.bookstore.figures.answer import judge
-from app.services.bookstore.figures.context import PageText, collect
 from app.services.bookstore.figures.describe import DEFAULT_MODEL, OllamaDescriber
 from app.services.bookstore.figures.pages import SEARCH_DPI, figure_png, page_png
 from app.services.bookstore.figures.prompts import NEEDS_TEXT, PROMPTS
 from app.services.bookstore.figures.records import FIGURE_BASE
+from app.services.bookstore.figures.text.context import PageText, collect
 
 HERE = Path(__file__).parent
 BOOKS = Path("E:/Learning Guide/animation_books")

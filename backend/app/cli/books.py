@@ -17,9 +17,10 @@ from app.services.bookstore.catalog import Catalog
 from app.services.bookstore.errors import BookNotFound, StoreUnavailable
 from app.services.bookstore.figures.describe import DEFAULT_MODEL, OllamaDescriber
 from app.services.bookstore.figures.pages import page_png
+from app.services.bookstore.figures.prompts import CURRENT, PROMPTS
 from app.services.bookstore.figures.run import FigureLoader, Redo
 from app.services.bookstore.ingest import Ingestor, find_book
-from app.services.bookstore.search import MAX_LIMIT, Searcher
+from app.services.bookstore.search import MAX_LIMIT, Passage, Searcher
 from app.services.bookstore.vectors import VectorIndex
 
 OK, FILES_FAILED, USAGE, UNAVAILABLE = 0, 1, 2, 3
@@ -70,10 +71,20 @@ def parser() -> argparse.ArgumentParser:
     figures = commands.add_parser("figures", help="describe figure pages so search finds them")
     figures.add_argument("--book", help="only this book: its name or full path")
     figures.add_argument("--model", default=DEFAULT_MODEL, help="Ollama vision model")
+    figures.add_argument(
+        "--prompt", choices=sorted(PROMPTS), default=CURRENT, help="prompt version"
+    )
     figures.add_argument("--redo-pages", type=_pages, default=(), help="PDF pages, e.g. 5,7,9-12")
     figures.add_argument("--redo-old-prompt", action="store_true", help="made with an older prompt")
     figures.add_argument("--redo-no-figure", action="store_true", help="pages judged no figure")
     figures.add_argument("--backfill-only", action="store_true", help="only write legacy records")
+    figure = commands.add_parser(
+        "figure", help="the figure record of one page: text, picture, label"
+    )
+    figure.add_argument(
+        "--book", required=True, help="its name from the books command, or its path"
+    )
+    figure.add_argument("--page", required=True, type=int, help="PDF page, counted from 1")
     image = commands.add_parser("page-image", help="save a page of a PDF as a picture")
     image.add_argument("book", help="its name from the books command, or its full path")
     image.add_argument("page", type=int, help="PDF page, counted from 1")
@@ -98,6 +109,27 @@ def _page_image(catalog: Catalog, name: str, number: int) -> dict[str, object]:
     return {"book": book.name, "page": number, "image": str(target.resolve())}
 
 
+def _figure(catalog: Catalog, name: str, number: int) -> dict[str, object]:
+    book = find_book(catalog, name)
+    found = catalog.figures.view(book.name, book.id, number, catalog.data_dir)
+    if found is None:
+        have = catalog.figures.pages(book.id)
+        shown = ", ".join(map(str, have[:30])) + (" ..." if len(have) > 30 else "")
+        raise BookNotFound(
+            f"no figure record for page {number} of {book.name}; "
+            + (f"pages with records: {shown}" if have else "this book has no figure records yet")
+        )
+    return found
+
+
+def _hit(passage: Passage) -> dict[str, object]:
+    """A search hit as JSON; the ``figure`` key is there only for a figure with a record."""
+    item = asdict(passage)
+    if item["figure"] is None:
+        del item["figure"]
+    return item
+
+
 def _dropped(ingestor: Ingestor) -> dict[str, object]:
     """Only when a replaced book had figure records, so the usual output stays as it was."""
     lost = ingestor.figure_records_dropped
@@ -118,6 +150,8 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
                 {"book": b.name, "year": b.year, "pages": b.pages, "passages": b.passages}
                 for b in catalog.books()
             ]
+        if args.command == "figure":
+            return OK, _figure(catalog, args.book, args.page)
         if args.command == "page-image":
             return OK, _page_image(catalog, args.book, args.page)
         if args.command == "figures" and args.redo_pages and not args.book:
@@ -128,10 +162,10 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
         if args.command == "search":
             searcher = Searcher(catalog, index, config.section_chars, config.result_chars)
             found = searcher.search(args.topic, args.limit, args.book, args.around, args.mode)
-            return OK, [asdict(passage) for passage in found]
+            return OK, [_hit(passage) for passage in found]
         if args.command == "figures":
             only = [find_book(catalog, args.book)] if args.book else None
-            describer = OllamaDescriber(config.ollama_url, args.model)
+            describer = OllamaDescriber(config.ollama_url, args.model, args.prompt)
             redo = Redo(args.redo_pages, args.redo_old_prompt, args.redo_no_figure)
             done = FigureLoader(catalog, index, describer, _progress).run(only, redo)
             return (FILES_FAILED if done.failed else OK), asdict(done)

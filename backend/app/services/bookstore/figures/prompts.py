@@ -83,7 +83,27 @@ the page.
 - Write only the items. No introduction, no notes, no second attempt after the last item.
 - If the page has no picture, answer with the single word {NO_FIGURE} and nothing else."""
 
-PROMPTS = {"v1": _V1, "v2": _V2, "v3": _V3}
+_V4 = f"""This is one page of a book. Do not describe what any picture shows. Give only a short label, \
+so that a search index can find this page.
+A picture is a photograph, drawing, painting, diagram, chart, screenshot, storyboard or table. A \
+painting, an illustration, a chapter-opening picture and a page that is mostly one artwork all \
+count, even when the rest of the page is text. Body text, code listings, page numbers and \
+decorative rules are not pictures.
+
+Answer with exactly these three lines and nothing else:
+PICTURES: the number of separate pictures on the page, as a digit
+KIND: the kinds present, chosen only from: diagram, drawing, drawing sequence, painting, \
+photograph, chart, screenshot, storyboard, table
+NUMBER: the figure number printed with a picture, copied exactly (for example "Figure 4.8"; several \
+separated by " / "), or "none"
+PRINTED: the words printed on the pictures themselves (labels, titles inside a picture), copied \
+exactly and separated by " / ", or "none". Do not copy body text or captions here.
+
+If the page has no picture, answer with the single word {NO_FIGURE} and nothing else."""
+
+PROMPTS = {"v1": _V1, "v2": _V2, "v3": _V3, "v4": _V4}
 # Versions that are given the book's text, and the version used for a page that has none.
 NEEDS_TEXT = {"v3": "v2"}
-CURRENT = "v2"
+# What a figure record keeps: pointing text and a label; version 4 describes nothing.
+RECORDS = frozenset({"v4"})
+CURRENT = "v4"

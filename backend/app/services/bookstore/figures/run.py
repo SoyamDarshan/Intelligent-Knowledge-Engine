@@ -7,12 +7,13 @@ from pathlib import Path
 from app.services.bookstore.catalog import BookRecord, Catalog
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.extract import Book, read_book
-from app.services.bookstore.figures.answer import FAILED, NO_FIGURE_STATUS, judge
-from app.services.bookstore.figures.context import PageText, collect
+from app.services.bookstore.figures.answer import DESCRIBED, FAILED, NO_FIGURE_STATUS, judge
+from app.services.bookstore.figures.build import Source, build_dossier
 from app.services.bookstore.figures.describe import Describer
 from app.services.bookstore.figures.pages import SEARCH_DPI, figure_pages, figure_png
-from app.services.bookstore.figures.prompts import NEEDS_TEXT
+from app.services.bookstore.figures.prompts import NEEDS_TEXT, RECORDS
 from app.services.bookstore.figures.records import FigureRow, Provenance, search_text
+from app.services.bookstore.figures.text.context import PageText, collect
 from app.services.bookstore.index import BookIndex
 from app.services.bookstore.ingest import check_model, short_title
 
@@ -94,9 +95,8 @@ class FigureLoader:
             self._embed(book, row)
             report.described += 1
         todo = self._todo(book, path, redo)
-        self._text = (
-            read_book(path) if todo and self._describer.prompt_version in NEEDS_TEXT else None
-        )
+        wants_text = self._describer.prompt_version in (*NEEDS_TEXT, *RECORDS)
+        self._text = read_book(path) if todo and wants_text else None
         for number, page in enumerate(todo, start=1):
             self._progress(f"{book.name}: page {page} ({number}/{len(todo)})")
             try:
@@ -119,7 +119,35 @@ class FigureLoader:
             return made_with
         return replace(made_with, given_text=context.text or None, text_source=context.source())
 
+    def _record(self, book: BookRecord, path: Path, page: int, report: FigureReport) -> None:
+        """A version 4 record: pointing text and picture from the PDF, a label from the model."""
+        if self._text is None:
+            raise ValueError("the book's text was not read")
+        source = Source(path, self._text, self._catalog.data_dir, f"figures/{book.id}")
+        dossier = build_dossier(self._describer, source, page)
+        if dossier.label.status == FAILED:
+            self._records.fail(book.id, page, dossier.label.reason, self._made_with)
+            report.failed.append(
+                {"file": str(path), "page": str(page), "error": dossier.label.reason}
+            )
+            return
+        old = self._records.get(book.id, page)
+        if old is not None and old.piece_id is not None:
+            self._index.delete_points([old.piece_id])
+        self._records.drop_page(book.id, page)
+        record = self._records.save_dossier(book.id, page, dossier)
+        if dossier.label.status == NO_FIGURE_STATUS:
+            self._records.finish(record, None)
+            report.no_figure += 1
+            return
+        row = FigureRow(record, page, DESCRIBED, None, None, None, None, dossier.search_text())
+        self._embed(book, row)
+        report.described += 1
+
     def _page(self, book: BookRecord, path: Path, page: int, report: FigureReport) -> None:
+        if self._describer.prompt_version in RECORDS:
+            self._record(book, path, page, report)
+            return
         context = self._context(page)
         verdict = judge(self._describer.describe(figure_png(path, page), context))
         made_with = self._provenance(context)
@@ -146,7 +174,7 @@ class FigureLoader:
         report.described += 1
 
     def _embed(self, book: BookRecord, row: FigureRow) -> None:
-        text = search_text(row.visual or "", row.labels or None)
+        text = row.search_text or search_text(row.visual or "", row.labels or None)
         vector = self._index.embed(short_title(book.name), [text])[0]
         piece = self._records.finish(row.id, vector)
         if piece is not None:

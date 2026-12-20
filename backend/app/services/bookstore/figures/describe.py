@@ -7,8 +7,8 @@ from typing import Protocol
 import httpx
 
 from app.services.bookstore.errors import StoreUnavailable
-from app.services.bookstore.figures.context import PageText
 from app.services.bookstore.figures.prompts import CURRENT, NEEDS_TEXT, NO_FIGURE, PROMPTS
+from app.services.bookstore.figures.text.context import PageText
 
 DEFAULT_MODEL = "qwen3.5:9b"
 PROMPT_VERSION = CURRENT

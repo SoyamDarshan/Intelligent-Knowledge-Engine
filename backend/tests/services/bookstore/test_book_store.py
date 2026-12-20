@@ -124,8 +124,17 @@ def test_book_filter_and_no_match(catalog, library):
     search = searcher(catalog, index).search
 
     assert {p.book for p in search("keys rate", book="tre")} == {"Trees"}
-    assert search("rate", book="nothing") == []
     assert search("zebra") == []
+
+
+def test_an_unknown_book_filter_says_so_and_names_close_books(catalog, library):
+    index = FakeIndex()
+    ingest(catalog, index, library)
+
+    with pytest.raises(BookNotFound, match=r"no book matches 'Trees2'.*close names: Trees"):
+        searcher(catalog, index).search("keys", book="Trees2")
+    with pytest.raises(BookNotFound, match="no book matches 'zzz'; see the books command"):
+        searcher(catalog, index).search("keys", book="zzz")
 
 
 def test_searching_an_empty_store_is_unavailable_not_empty(catalog):

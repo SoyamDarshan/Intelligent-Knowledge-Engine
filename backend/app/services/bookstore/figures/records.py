@@ -10,7 +10,9 @@ import sqlite3
 from array import array
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
+from app.services.bookstore.figures import dossier as dossier_module
 from app.services.bookstore.figures.answer import DESCRIBED, FAILED, NO_FIGURE_STATUS, Verdict
 
 SCHEMA = """
@@ -19,7 +21,11 @@ CREATE TABLE IF NOT EXISTS figures (
     idx INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
     bbox TEXT, crop_path TEXT, number TEXT, caption TEXT, labels TEXT, visual TEXT, context TEXT,
     refers_to TEXT, model TEXT, prompt_version TEXT, render_dpi INTEGER, made_at TEXT,
-    piece_id INTEGER, given_text TEXT, text_source TEXT, UNIQUE (book_id, page, idx));
+    piece_id INTEGER, given_text TEXT, text_source TEXT, label TEXT, flags TEXT, printed_page TEXT,
+    crop_note TEXT, search_text TEXT, UNIQUE (book_id, page, idx));
+CREATE TABLE IF NOT EXISTS figure_text (
+    figure_id INTEGER NOT NULL, ord INTEGER NOT NULL, page INTEGER NOT NULL, kind TEXT NOT NULL,
+    text TEXT NOT NULL, PRIMARY KEY (figure_id, ord));
 """
 FIGURE_BASE = -1_000_000  # the same base as catalog.py: position = base - page
 LEGACY_PROMPT = "v1"  # every description made before this table existed
@@ -43,8 +49,15 @@ _BACKFILL_NONE = (
 _ADDED_COLUMNS = {
     "given_text": "ALTER TABLE figures ADD COLUMN given_text TEXT",
     "text_source": "ALTER TABLE figures ADD COLUMN text_source TEXT",
+    "label": "ALTER TABLE figures ADD COLUMN label TEXT",
+    "flags": "ALTER TABLE figures ADD COLUMN flags TEXT",
+    "printed_page": "ALTER TABLE figures ADD COLUMN printed_page TEXT",
+    "crop_note": "ALTER TABLE figures ADD COLUMN crop_note TEXT",
+    "search_text": "ALTER TABLE figures ADD COLUMN search_text TEXT",
 }
-_COLUMNS = "SELECT id, page, status, prompt_version, piece_id, visual, labels FROM figures "
+_COLUMNS = (
+    "SELECT id, page, status, prompt_version, piece_id, visual, labels, search_text FROM figures "
+)
 _ONE_PAGE = _COLUMNS + "WHERE book_id = ? AND page = ? AND idx = 0"
 _PENDING = (
     _COLUMNS + "WHERE book_id = ? AND status = 'described' AND piece_id IS NULL ORDER BY page"
@@ -70,6 +83,7 @@ class FigureRow:
     piece_id: int | None
     visual: str | None
     labels: str | None
+    search_text: str | None = None  # version 4: the pointing text and label that are embedded
 
 
 def search_text(visual: str, labels: str | None) -> str:
@@ -108,6 +122,10 @@ class FigureRecords:
     def get(self, book_id: int, page: int) -> FigureRow | None:
         found = self._rows(_ONE_PAGE, (book_id, page))
         return found[0] if found else None
+
+    def pages(self, book_id: int) -> list[int]:
+        """PDF pages that have a figure row."""
+        return [row.page for row in self._rows(_ALL_PAGES, (book_id,))]
 
     def pending(self, book_id: int) -> list[FigureRow]:
         """Described pages whose text is saved but not yet embedded (the embedding failed)."""
@@ -153,6 +171,13 @@ class FigureRecords:
         )
         return int(found.fetchone()[0])
 
+    def save_dossier(self, book_id: int, page: int, dossier: dossier_module.Dossier) -> int:
+        """Write a version 4 record; the old description columns are left as they were."""
+        return dossier_module.save(self._db, book_id, page, dossier)
+
+    def view(self, book: str, book_id: int, page: int, data_dir: Path) -> dict[str, object] | None:
+        return dossier_module.view(self._db, data_dir, book, book_id, page)
+
     def fail(self, book_id: int, page: int, reason: str, made_with: Provenance) -> None:
         """Record a page that could not be judged, unless it already holds a description."""
         row = self.get(book_id, page)
@@ -180,14 +205,15 @@ class FigureRecords:
     def finish(self, record_id: int, vector: list[float] | None) -> int | None:
         """Mark the page as looked at and, for a description, store its piece with its vector."""
         row = self._db.execute(
-            "SELECT book_id, page, status, visual, labels FROM figures WHERE id = ?", (record_id,)
+            "SELECT book_id, page, status, visual, labels, search_text FROM figures WHERE id = ?",
+            (record_id,),
         ).fetchone()
-        book_id, page, status, visual, labels = row
+        book_id, page, status, visual, labels, stored = row
         with self._db:
             self._db.execute("INSERT OR IGNORE INTO figure_pages VALUES (?, ?)", (book_id, page))
             if status != DESCRIBED or vector is None:
                 return None
-            text = search_text(visual or "", labels)
+            text = stored or search_text(visual or "", labels)
             cursor = self._db.execute(
                 "INSERT INTO pieces (book_id, position, page, section, text, heading, label, "
                 "vector) VALUES (?, ?, ?, ?, ?, '', '', ?)",

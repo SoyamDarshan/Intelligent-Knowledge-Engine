@@ -1,7 +1,7 @@
 """Which of the book's own text goes to the vision model with a figure page."""
 
-from app.services.bookstore.figures import context
-from app.services.bookstore.figures.context import collect
+from app.services.bookstore.figures.text import context
+from app.services.bookstore.figures.text.context import collect
 
 FILLER = "The animator draws the cat as it jumps over the wall and lands on its paws today. "
 

@@ -1,6 +1,7 @@
 """The book list, the text of every piece (stored once, here) and the keyword index."""
 
 import re
+import shutil
 import sqlite3
 from array import array
 from collections.abc import Iterable
@@ -101,6 +102,7 @@ def match_expression(query: str) -> str:
 class Catalog:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+        self.data_dir = path.parent  # pictures of figures are saved below it
         self._db = sqlite3.connect(path)
         self._db.executescript(_SCHEMA)
         self.figures = FigureRecords(self._db)  # created on open; old stores get it lazily
@@ -131,8 +133,14 @@ class Catalog:
             )
             self._db.execute("DELETE FROM pieces WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM figure_pages WHERE book_id = ?", (record.id,))
+            self._db.execute(
+                "DELETE FROM figure_text WHERE figure_id IN"
+                " (SELECT id FROM figures WHERE book_id = ?)",
+                (record.id,),
+            )
             self._db.execute("DELETE FROM figures WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM books WHERE id = ?", (record.id,))
+        shutil.rmtree(self.data_dir / "figures" / str(record.id), ignore_errors=True)
 
     def compact(self) -> None:
         """Rewrite the keyword index and the file so removed text does not linger on disk."""
