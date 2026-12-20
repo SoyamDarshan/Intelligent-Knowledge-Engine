@@ -1,13 +1,24 @@
-# managed by boilerplate sha256=e0b15a622d4595328b548e0907d011e24de47fed862799b8e28a9a40ff1747e0
+# managed by boilerplate sha256=4af096f1a3e995a6397d5ecf0329f8d9ea9ab52b35b8b5454b8503884bc41f41
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import subprocess
+import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+from typing import Any
+
+
 # --- boilerplate.size.count ---
 """Count code lines: lines that are neither blank nor comment-only (spec 1.1).
 
 Stdlib only: this module is bundled into the target repo's size-check hook.
 """
 
-from __future__ import annotations
-
-from typing import Literal
 
 Lang = Literal["python", "js", "rust"]
 
@@ -73,11 +84,6 @@ Stdlib only: this module is bundled into the target repo's size-check hook.
 """
 
 
-import fnmatch
-import subprocess
-from pathlib import Path
-
-
 SKIP_PARTS: frozenset[str] = frozenset(
     {
         "node_modules",
@@ -133,10 +139,6 @@ def tracked_files(root: Path) -> list[str]:
 
 Stdlib only: this module is bundled into the target repo's size-check hook.
 """
-
-
-import os
-from pathlib import Path
 
 
 MAX_DEPTH = 2
@@ -212,12 +214,6 @@ def banned_name(path: str) -> bool:
 
 Stdlib only: this module is bundled into the target repo's size-check hook.
 """
-
-
-import json
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
 
 
 BASELINE_PATH = ".boilerplate/size-baseline.json"
@@ -362,13 +358,6 @@ Stdlib only: `render` bundles this package into one script in the target repo,
 which does not have the boilerplate installed. Run it as
 `python .boilerplate/hooks/size_check.py <files>`.
 """
-
-
-import os
-import sys
-from collections.abc import Mapping
-from pathlib import Path
-from typing import Any
 
 
 CONFIG = "boilerplate.toml"
