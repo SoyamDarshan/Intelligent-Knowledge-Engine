@@ -1,8 +1,11 @@
+import json
+
 import httpx
 import pytest
 
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.figures import describe
+from app.services.bookstore.figures.context import PageText
 
 BUSY = 'Post "http://127.0.0.1:1/tokenize": dial tcp 127.0.0.1:1: bind: no buffer space'
 
@@ -93,3 +96,71 @@ def test_the_prompt_version_is_recorded_and_checked(monkeypatch):
     assert describer_answering(monkeypatch, []).prompt_version == describe.PROMPT_VERSION
     with pytest.raises(ValueError, match="no prompt version"):
         describe.OllamaDescriber("http://ollama", prompt_version="v99")
+
+
+def sent_prompts(monkeypatch, version, context):
+    sent = []
+    ok = httpx.Response(200, json={"response": "A drawing.", "prompt_eval_count": 1234})
+    describer = describer_answering(monkeypatch, [ok])
+    describer.prompt_version = version
+
+    def reply(request):
+        sent.append(json.loads(request.content)["prompt"])
+        return ok
+
+    describer._http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(reply))
+    describer.describe(b"png", context)
+    return describer, sent[0]
+
+
+def test_version_three_hands_over_the_book_text(monkeypatch):
+    page = PageText(
+        "figure-numbers", (3,), "[Text on this page, page 3]\nThe cat jumps.", 20, False
+    )
+    describer, prompt = sent_prompts(monkeypatch, "v3", page)
+    assert prompt.startswith(describe.PROMPTS["v3"][:40])
+    assert prompt.endswith("WHAT THE BOOK SAYS ABOUT THIS PAGE\n\n" + page.text)
+    assert describer.version_for(page) == "v3" and describer.last_prompt_tokens == 1234
+
+
+def test_version_three_falls_back_to_version_two_without_usable_text(monkeypatch):
+    nothing = PageText("none", (), "", 3, False)
+    for context in (nothing, None):
+        describer, prompt = sent_prompts(monkeypatch, "v3", context)
+        assert prompt == describe.PROMPTS["v2"]
+        assert describer.version_for(context) == "v2"
+
+
+def test_an_older_version_ignores_the_text(monkeypatch):
+    page = PageText("nearby-text", (3,), "text", 20, False)
+    describer, prompt = sent_prompts(monkeypatch, "v2", page)
+    assert prompt == describe.PROMPTS["v2"] and describer.version_for(page) == "v2"
+
+
+def test_a_none_from_the_text_version_is_asked_again_without_the_text(monkeypatch):
+    page = PageText(
+        "figure-numbers", (3,), "[Text on this page, page 3]\nThe cat jumps.", 20, False
+    )
+    prompts = []
+    replies = iter(["NONE", "1. KIND: painting\n   SEEN: a hill"])
+
+    def reply(request):
+        prompts.append(json.loads(request.content)["prompt"])
+        return httpx.Response(200, json={"response": next(replies)})
+
+    describer = describe.OllamaDescriber("http://ollama", prompt_version="v3")
+    describer._http = httpx.Client(base_url="http://ollama", transport=httpx.MockTransport(reply))
+
+    assert describer.describe(b"png", page).startswith("1. KIND: painting")
+    assert prompts[1] == describe.PROMPTS["v2"] and "cat jumps" in prompts[0]
+    assert describer.used_version == "v2"
+
+
+def test_both_versions_saying_none_is_no_figure(monkeypatch):
+    describer = describe.OllamaDescriber("http://ollama", prompt_version="v3")
+    ok = httpx.Response(200, json={"response": "NONE"})
+    describer._http = httpx.Client(
+        base_url="http://ollama", transport=httpx.MockTransport(lambda _: ok)
+    )
+    page = PageText("figure-numbers", (3,), "text", 20, False)
+    assert describer.describe(b"png", page) == "NONE"

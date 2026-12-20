@@ -1,14 +1,17 @@
 """Describe every figure page once, or redo chosen pages, and make the descriptions searchable."""
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from app.services.bookstore.catalog import BookRecord, Catalog
 from app.services.bookstore.errors import StoreUnavailable
+from app.services.bookstore.extract import Book, read_book
 from app.services.bookstore.figures.answer import FAILED, NO_FIGURE_STATUS, judge
+from app.services.bookstore.figures.context import PageText, collect
 from app.services.bookstore.figures.describe import Describer
 from app.services.bookstore.figures.pages import SEARCH_DPI, figure_pages, figure_png
+from app.services.bookstore.figures.prompts import NEEDS_TEXT
 from app.services.bookstore.figures.records import FigureRow, Provenance, search_text
 from app.services.bookstore.index import BookIndex
 from app.services.bookstore.ingest import check_model, short_title
@@ -38,6 +41,14 @@ class Redo:
         return bool(self.pages or self.older_prompt or self.no_figure)
 
 
+def _fallback_note(context: PageText | None, made_with: Provenance) -> str:
+    """Why a page was described with a version other than the one asked for."""
+    if context is not None and context.usable:
+        return f"the text version said no picture; described with {made_with.prompt_version}"
+    words = context.usable_words if context else 0
+    return f"no usable page text ({words} words): described with {made_with.prompt_version}"
+
+
 class FigureLoader:
     def __init__(
         self,
@@ -52,6 +63,7 @@ class FigureLoader:
         self._describer = describer
         self._progress = progress
         self._made_with = Provenance(describer.model, describer.prompt_version, SEARCH_DPI)
+        self._text: Book | None = None  # the open book's page texts, for a version that wants them
 
     def run(self, books: list[BookRecord] | None = None, redo: Redo | None = None) -> FigureReport:
         check_model(self._catalog, self._index)
@@ -82,6 +94,9 @@ class FigureLoader:
             self._embed(book, row)
             report.described += 1
         todo = self._todo(book, path, redo)
+        self._text = (
+            read_book(path) if todo and self._describer.prompt_version in NEEDS_TEXT else None
+        )
         for number, page in enumerate(todo, start=1):
             self._progress(f"{book.name}: page {page} ({number}/{len(todo)})")
             try:
@@ -94,18 +109,32 @@ class FigureLoader:
                 self._records.fail(book.id, page, message, self._made_with)
                 report.failed.append({"file": str(path), "page": str(page), "error": message})
 
+    def _context(self, page: int) -> PageText | None:
+        return collect(self._text.pages, self._text.labels, page) if self._text else None
+
+    def _provenance(self, context: PageText | None) -> Provenance:
+        """What made the description just written: the version that wrote it and the text given."""
+        made_with = replace(self._made_with, prompt_version=self._describer.used_version)
+        if context is None:
+            return made_with
+        return replace(made_with, given_text=context.text or None, text_source=context.source())
+
     def _page(self, book: BookRecord, path: Path, page: int, report: FigureReport) -> None:
-        verdict = judge(self._describer.describe(figure_png(path, page)))
+        context = self._context(page)
+        verdict = judge(self._describer.describe(figure_png(path, page), context))
+        made_with = self._provenance(context)
+        if verdict.status != FAILED and made_with.prompt_version != self._describer.prompt_version:
+            verdict = replace(verdict, reason=_fallback_note(context, made_with))
         if verdict.status == FAILED:
             # An old description stays until a good answer replaces it.
-            self._records.fail(book.id, page, verdict.reason, self._made_with)
+            self._records.fail(book.id, page, verdict.reason, made_with)
             report.failed.append({"file": str(path), "page": str(page), "error": verdict.reason})
             return
         old = self._records.get(book.id, page)
         if old is not None and old.piece_id is not None:
             self._index.delete_points([old.piece_id])  # Qdrant first: a gap there heals on ingest
         self._records.drop_page(book.id, page)
-        record = self._records.save(book.id, page, verdict, self._made_with)
+        record = self._records.save(book.id, page, verdict, made_with)
         if verdict.status == NO_FIGURE_STATUS:
             self._records.finish(record, None)
             report.no_figure += 1

@@ -6,7 +6,9 @@ Not part of the book store commands. It reads the book files and the stored desc
     node <gpu-lock> run --name "ike figure test" --need-mb 8000 -- ^
       uv run python -m evals.figure_pages_run --prompt v2 --render scan --out v2.json
 
-``--prompt v1 --render full`` is today's behaviour (the baseline).
+``--prompt v1 --render full`` is today's behaviour (the baseline). ``--prompt v3`` also reads the
+book's own text for each page (``figures/context.py``) and gives it to the model; the result
+keeps the text given, where it came from and which prompt version really ran.
 """
 
 import argparse
@@ -17,10 +19,12 @@ import time
 from pathlib import Path
 
 from app.core.settings import settings
+from app.services.bookstore.extract import Book, read_book
 from app.services.bookstore.figures.answer import judge
+from app.services.bookstore.figures.context import PageText, collect
 from app.services.bookstore.figures.describe import DEFAULT_MODEL, OllamaDescriber
 from app.services.bookstore.figures.pages import SEARCH_DPI, figure_png, page_png
-from app.services.bookstore.figures.prompts import PROMPTS
+from app.services.bookstore.figures.prompts import NEEDS_TEXT, PROMPTS
 from app.services.bookstore.figures.records import FIGURE_BASE
 
 HERE = Path(__file__).parent
@@ -42,15 +46,29 @@ def stored_description(db_path: Path, book: str, page: int) -> str | None:
     return str(row[0]) if row else None
 
 
+def page_text(
+    args: argparse.Namespace, books: dict[str, Book], entry: dict[str, object]
+) -> PageText | None:
+    """The book's text for the page, when the prompt version takes it (books are read once)."""
+    if args.prompt not in NEEDS_TEXT:
+        return None
+    name = str(entry["book"])
+    if name not in books:
+        books[name] = read_book(args.books / f"{name}.pdf")
+    return collect(books[name].pages, books[name].labels, int(str(entry["page"])))
+
+
 def run(args: argparse.Namespace) -> list[dict[str, object]]:
     pages = json.loads((HERE / "figure_pages.json").read_text(encoding="utf-8"))["pages"]
     describer = OllamaDescriber(settings.books.ollama_url, args.model, args.prompt)
     render = figure_png if args.render == "scan" else page_png
+    books: dict[str, Book] = {}
     results = []
     for entry in pages:
         started = time.monotonic()
         path = args.books / f"{entry['book']}.pdf"
-        answer = describer.describe(render(path, entry["page"], SEARCH_DPI))
+        context = page_text(args, books, entry)
+        answer = describer.describe(render(path, entry["page"], SEARCH_DPI), context)
         verdict = judge(answer)
         results.append(
             {
@@ -62,6 +80,10 @@ def run(args: argparse.Namespace) -> list[dict[str, object]]:
                 "answer": answer,
                 "status": verdict.status,
                 "reason": verdict.reason,
+                "prompt_used": describer.used_version,
+                "given_text": context.text if context else None,
+                "text_source": json.loads(context.source()) if context else None,
+                "prompt_tokens": describer.last_prompt_tokens,
                 "seconds": round(time.monotonic() - started, 1),
             }
         )
@@ -80,6 +102,9 @@ def markdown(results: list[dict[str, object]], title: str) -> str:
             f"**New answer:** {item['answer']}",
             "",
         ]
+        if item.get("text_source"):
+            source = item["text_source"]
+            lines += [f"**Text given ({source}):**\n\n{item['given_text'] or '(none)'}", ""]
     return "\n".join(lines)
 
 

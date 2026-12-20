@@ -87,3 +87,21 @@ def test_a_picture_listed_twice_is_kept_once():
 
     assert judge(twice).visual == "diagram: six panels"
     assert judge(same).visual == "diagram: six panels"
+
+
+V3 = (
+    "1. KIND: drawing\n   SEEN: a man on his toes, the shoes are unclear\n"
+    "   BOOK SAYS: the text says the pose is a tiptoe stance\n   PRINTED: none\n"
+    "   CAPTION: Figure 4.1 A stance."
+)
+
+
+def test_what_the_book_says_is_marked_and_kept_apart_from_what_is_seen():
+    verdict = judge(V3)
+    assert verdict.status == DESCRIBED
+    assert verdict.visual == (
+        "drawing: a man on his toes, the shoes are unclear "
+        "[The book text says: the text says the pose is a tiptoe stance]"
+    )
+    assert verdict.context == "the text says the pose is a tiptoe stance"
+    assert verdict.caption == "Figure 4.1 A stance."

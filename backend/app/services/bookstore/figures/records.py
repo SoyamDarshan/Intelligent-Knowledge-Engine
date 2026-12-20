@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS figures (
     idx INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
     bbox TEXT, crop_path TEXT, number TEXT, caption TEXT, labels TEXT, visual TEXT, context TEXT,
     refers_to TEXT, model TEXT, prompt_version TEXT, render_dpi INTEGER, made_at TEXT,
-    piece_id INTEGER, UNIQUE (book_id, page, idx));
+    piece_id INTEGER, given_text TEXT, text_source TEXT, UNIQUE (book_id, page, idx));
 """
 FIGURE_BASE = -1_000_000  # the same base as catalog.py: position = base - page
 LEGACY_PROMPT = "v1"  # every description made before this table existed
@@ -40,6 +40,10 @@ _BACKFILL_NONE = (
 )
 
 
+_ADDED_COLUMNS = {
+    "given_text": "ALTER TABLE figures ADD COLUMN given_text TEXT",
+    "text_source": "ALTER TABLE figures ADD COLUMN text_source TEXT",
+}
 _COLUMNS = "SELECT id, page, status, prompt_version, piece_id, visual, labels FROM figures "
 _ONE_PAGE = _COLUMNS + "WHERE book_id = ? AND page = ? AND idx = 0"
 _PENDING = (
@@ -53,6 +57,8 @@ class Provenance:
     model: str
     prompt_version: str
     dpi: int
+    given_text: str | None = None  # the book text the model was told (prompt v3)
+    text_source: str | None = None  # JSON: which case applied, which pages, how much was usable
 
 
 @dataclass(frozen=True)
@@ -79,6 +85,10 @@ class FigureRecords:
     def __init__(self, db: sqlite3.Connection) -> None:
         self._db = db
         db.executescript(SCHEMA)
+        have = {row[1] for row in db.execute("PRAGMA table_info(figures)")}
+        for column, sql in _ADDED_COLUMNS.items():  # tables made before prompt v3
+            if column not in have:
+                db.execute(sql)
 
     def count(self, book_id: int) -> int:
         row = self._db.execute("SELECT COUNT(*) FROM figures WHERE book_id = ?", (book_id,))
@@ -121,19 +131,21 @@ class FigureRecords:
         fields = (
             verdict.status, verdict.reason, number, caption, verdict.labels or None,
             verdict.visual or None, verdict.context or None, made_with.model,
-            made_with.prompt_version, made_with.dpi, _now(),
+            made_with.prompt_version, made_with.dpi, _now(), made_with.given_text,
+            made_with.text_source,
         )  # fmt: skip
         with self._db:
             self._db.execute(
                 "INSERT INTO figures (book_id, page, idx, status, reason, number, caption, labels,"
-                " visual, context, model, prompt_version, render_dpi, made_at, piece_id, bbox,"
-                " crop_path, refers_to) SELECT ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL,"
-                " NULL, NULL, NULL ON CONFLICT (book_id, page, idx) DO UPDATE SET"
+                " visual, context, model, prompt_version, render_dpi, made_at, given_text, text_source,"
+                " piece_id, bbox, crop_path, refers_to) SELECT ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
+                " ?, ?, ?, NULL, NULL, NULL, NULL ON CONFLICT (book_id, page, idx) DO UPDATE SET"
                 " status = excluded.status, reason = excluded.reason, number = excluded.number,"
                 " caption = excluded.caption, labels = excluded.labels, visual = excluded.visual,"
                 " context = excluded.context, model = excluded.model,"
                 " prompt_version = excluded.prompt_version, render_dpi = excluded.render_dpi,"
-                " made_at = excluded.made_at, piece_id = NULL",
+                " made_at = excluded.made_at, given_text = excluded.given_text,"
+                " text_source = excluded.text_source, piece_id = NULL",
                 (book_id, page, *fields),
             )
         found = self._db.execute(

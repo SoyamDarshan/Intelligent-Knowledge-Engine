@@ -7,7 +7,8 @@ from typing import Protocol
 import httpx
 
 from app.services.bookstore.errors import StoreUnavailable
-from app.services.bookstore.figures.prompts import CURRENT, NO_FIGURE, PROMPTS
+from app.services.bookstore.figures.context import PageText
+from app.services.bookstore.figures.prompts import CURRENT, NEEDS_TEXT, NO_FIGURE, PROMPTS
 
 DEFAULT_MODEL = "qwen3.5:9b"
 PROMPT_VERSION = CURRENT
@@ -30,8 +31,13 @@ def _transient(response: httpx.Response) -> bool:
 class Describer(Protocol):
     model: str
     prompt_version: str
+    used_version: str  # the version that wrote the last answer
 
-    def describe(self, png: bytes) -> str: ...
+    def version_for(self, context: PageText | None) -> str:
+        """The prompt version a call with this text would really use."""
+        ...
+
+    def describe(self, png: bytes, context: PageText | None = None) -> str: ...
 
 
 class OllamaDescriber:
@@ -42,6 +48,8 @@ class OllamaDescriber:
             raise ValueError(f"no prompt version {prompt_version!r}; have {', '.join(PROMPTS)}")
         self.model = model
         self.prompt_version = prompt_version
+        self.used_version = prompt_version
+        self.last_prompt_tokens = 0  # what the last answer's prompt cost, to watch the window
         self._http = httpx.Client(base_url=url, timeout=900)
 
     def _generate(self, body: dict[str, object]) -> httpx.Response:
@@ -50,10 +58,32 @@ class OllamaDescriber:
         except httpx.HTTPError as error:
             raise StoreUnavailable(f"Ollama: {error}") from error
 
-    def describe(self, png: bytes) -> str:
+    def version_for(self, context: PageText | None) -> str:
+        """A version that takes the book's text falls back when the page has no usable text."""
+        if self.prompt_version in NEEDS_TEXT and not (context and context.usable):
+            return NEEDS_TEXT[self.prompt_version]
+        return self.prompt_version
+
+    def _prompt(self, context: PageText | None) -> str:
+        prompt = PROMPTS[self.version_for(context)]
+        if context and context.usable and self.prompt_version in NEEDS_TEXT:
+            return f"{prompt}\n\nWHAT THE BOOK SAYS ABOUT THIS PAGE\n\n{context.text}"
+        return prompt
+
+    def describe(self, png: bytes, context: PageText | None = None) -> str:
+        """Ask once; where a version that reads the book's text says there is no picture, ask
+        again without the text, so that a page counts as having none only if both agree."""
+        self.used_version = self.version_for(context)
+        answer = self._ask(png, self._prompt(context))
+        if answer == NO_FIGURE and self.used_version in NEEDS_TEXT:
+            self.used_version = NEEDS_TEXT[self.used_version]
+            answer = self._ask(png, PROMPTS[self.used_version])
+        return answer
+
+    def _ask(self, png: bytes, prompt: str) -> str:
         body = {
             "model": self.model,
-            "prompt": PROMPTS[self.prompt_version],
+            "prompt": prompt,
             "images": [base64.b64encode(png).decode()],
             "stream": False,
             "think": False,
@@ -68,6 +98,7 @@ class OllamaDescriber:
             response = self._generate(body)
         if response.status_code != 200:
             raise StoreUnavailable(f"Ollama ({self.model}): {response.text.strip()}")
+        self.last_prompt_tokens = int(response.json().get("prompt_eval_count") or 0)
         text = str(response.json().get("response", "")).strip()
         if not text:
             raise ValueError("the model gave no answer")

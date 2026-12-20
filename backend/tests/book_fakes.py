@@ -56,12 +56,19 @@ class FakeIndex:
 class FakeDescriber:
     model = "fake-vision"
     prompt_version = "v2"
+    used_version = "v2"
 
     def __init__(self, answers):
         self.answers = list(answers)
         self.calls = 0
+        self.contexts = []
 
-    def describe(self, png):
+    def version_for(self, context):
+        return self.prompt_version
+
+    def describe(self, png, context=None):
+        self.contexts.append(context)
+        self.used_version = self.version_for(context)
         if not png.startswith(b"\x89PNG"):
             raise ValueError("the describer was not given a PNG")
         self.calls += 1
