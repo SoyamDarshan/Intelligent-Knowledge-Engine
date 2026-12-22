@@ -36,13 +36,13 @@ def clean_environment(monkeypatch, tmp_path):
 
 
 class TestDefaults:
-    def test_legacy_defaults_are_unchanged(self):
+    def test_defaults(self):
         s = Settings()
 
         assert s.app.project_name == "RAG Agent Interface"
         assert s.app.redis_url == "redis://redis:6379/0"
-        assert s.llm.default_model == "llama3.2:3b"
-        assert s.llm.ollama_base_url == "http://ollama:11434"
+        assert s.llm.default_model == "qwen3.5:9b"
+        assert s.llm.ollama_base_url == "http://localhost:11434"
         assert (s.llm.openai_api_key, s.llm.anthropic_api_key, s.llm.gemini_api_key) == ("", "", "")
 
     def test_book_store_defaults(self):
@@ -136,5 +136,5 @@ class TestAggregate:
         before = Settings().llm.default_model
         monkeypatch.setenv("DEFAULT_MODEL", "changed")
 
-        assert before == "llama3.2:3b"
+        assert before == "qwen3.5:9b"
         assert Settings().llm.default_model == "changed"
