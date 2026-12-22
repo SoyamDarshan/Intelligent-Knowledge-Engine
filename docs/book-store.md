@@ -17,6 +17,9 @@ python <repo>/backend/ike.py figures [--book "<name or full path>"] [--model <vi
 python <repo>/backend/ike.py page-image "<book name or full path>" <page>
 ```
 
+`figures` also takes `--redo-pages 5,7,9-12` (with `--book`), `--redo-old-prompt`, `--redo-no-figure` and
+`--backfill-only`; see "Figure records" below.
+
 stdout is one JSON value in UTF-8. Progress and error messages go to stderr. A `.env` file in
 the current folder is read, as everywhere in the engine.
 
@@ -130,3 +133,88 @@ again after loading books, and it continues where it stopped. About 2 seconds a 
 
 Saves that PDF page under `BOOKS_DATA_DIR/pages`. Exit code 2 for an unknown book, a page
 out of range, a missing file or a book that is not a PDF. Needs neither Ollama nor Qdrant.
+
+## Figure records
+
+Added alongside the commands above; nothing documented earlier changes. `search` and `page-image`
+output is exactly as described, and `search` still never returns a description.
+
+`books.db` has a table `figures`, created when the store is opened (an old store gets it with no
+migration). It has one row per page the `figures` command judged: `status` (`described`,
+`no_figure` or `failed`), `reason`, the visual description, the words printed on the picture, the
+printed caption and number, the nearby text kept apart as `context` (never searched), the model, the
+prompt version, the render DPI, the time, and `piece_id`, the row in `pieces` that `search` uses.
+`idx` is 0 and `bbox` is empty: a row is a whole page for now. A described row has a piece, a
+`no_figure` or `failed` row has none.
+
+**Old stores.** The first `figures` run (or `figures --backfill-only`, which needs neither Ollama
+nor Qdrant) writes one legacy row per existing description (prompt version `v1`, model empty) and
+per page already judged no figure. It calls no model and changes neither `pieces` nor Qdrant, and a
+second run writes nothing. `figures` output gains `backfilled` (legacy rows written) and `redone`
+(pages looked at again).
+
+**Verdict.** Only the exact answer `NONE` means no figure. An answer that starts with it or has it
+in capitals elsewhere is stored as `failed` with a reason, not as a description, and is retried on
+the next run (exit code 1, as for any failed page).
+
+**Redo.** Redoing a page replaces its description in `books.db` and Qdrant; if the new answer is
+`failed`, the old description stays. `--redo-pages` takes PDF pages and needs `--book`;
+`--redo-old-prompt` takes every described page whose prompt version is not the current one (`v2`);
+`--redo-no-figure` takes every page judged no figure. With any redo option only those pages are
+looked at. A description is saved before it is embedded, so a failed embedding loses nothing: the
+next run embeds it without calling the model.
+
+**Changed books.** `ingest` of a changed file, and `update`, still start the new book without its
+figure records (as they always did with its descriptions). The JSON output of `ingest` and `update`
+now has `figure_records_dropped`, `{"book": records lost}`, only when something was lost.
+
+**Prompt version 3 (the book's text goes with the image).** `v3` is selectable beside `v1` and `v2`
+(`current` stays `v2`). For each page `figures/context.py` collects the page's own text plus
+sentences naming the same figure number on the two pages either side (`figure-numbers`), or
+sentences such as "the drawing above" or "the sketch on page N" (`pointer-phrases`), or, with
+neither, the nearest text before and after (`nearby-text`). The book text is capped at 3200
+characters. A page with fewer than 15 usable words, or mostly non-words (a noisy scan), gets no text
+and is described with `v2`; the row says so in `reason`. v3 answers `SEEN` (the picture alone) and
+`BOOK SAYS` (marked in the stored description as "The book text says"). If v3 answers `NONE`, the
+page is asked again with `v2`, so a page counts as no figure only when both agree. The row keeps
+`given_text` (what the model was told) and `text_source` (JSON: case, PDF pages, usable words,
+whether it was cut). `evals/figure_pages_v3_comparison.md` has the 29-page comparison.
+
+## Figure records, version 4 (the current prompt)
+
+Nothing depends on a small model describing a picture well. A record holds:
+
+- **Pointing text**, stored exactly (white space made single) in table `figure_text`, each piece
+  with its PDF page and kind: `caption` (a sentence of the page that starts "Figure N"),
+  `names-the-figure` (a sentence on the page or up to two pages either side that names the same
+  figure number, or points by phrase: "the drawing above", "the sketch on page N"), and
+  `nearby text` (the page's own text, and the last and first 600 characters of the pages
+  around it). A "drawing above" on a neighbouring page may point at that page's drawing: the page
+  number is there for the reader to judge. Flags: `no_pointing_text` (no caption and no sentence
+  names the figure) and `noisy_text` (the text is mostly not words, a poor scan).
+- **The picture**, saved under `<data dir>/figures/<book id>/`: `p0012.png` (the page; for a scan
+  its own box) and `p0012_1.png`, `_2.png`... (crops, reading order) only where the PDF itself
+  gives two or more separate pictures, with no other image over 1.5% of the page, no vector
+  drawing and no overlap. Otherwise `crop_note` says why the whole page was kept ("a scanned page
+  is one image" and so on). A wrong crop is worse than none. Removing a book removes its folder.
+- **A label**, the only thing the model writes (prompt `v4`): number of pictures, kinds, figure
+  number and the words printed on the pictures, copied. It is always marked "label for finding the
+  page, not evidence". The model is told not to describe what the pictures show.
+- Beside these, the old description columns stay as they were. The migration (`ALTER TABLE ...`
+  for each new column) can be run again.
+
+The embedded text of a figure is the caption and naming sentences plus the label (the page's own
+words only when there is nothing else, cut at 800 characters). A figure hit in `search` has a
+`figure` key (book, `pdf_page`, `printed_page`, `pointing_text`, `image`, `crops`, `label`, `flags`);
+hits that are not figures are unchanged.
+
+### `figure --book NAME --page N`
+
+Prints the record of one PDF page (the same fields; `old_description` appears when an older
+description is still stored). Exit 2 with `no figure record for page N of <book>; pages with
+records: ...` when the page has none. `--book` (here and in `search`) answers `no book matches
+'<name>'; close names: ...` instead of an empty result.
+
+`figures --prompt v4` (the default) builds records; `--prompt v2` or `v3` keep the old behaviour.
+`evals/figure_records_run.py` builds records for the 29 pages without touching `books.db`; its
+output holds book text and goes outside the repository.

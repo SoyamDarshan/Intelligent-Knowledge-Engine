@@ -1,12 +1,14 @@
 """The book list, the text of every piece (stored once, here) and the keyword index."""
 
 import re
+import shutil
 import sqlite3
 from array import array
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.services.bookstore.figures.records import FIGURE_BASE, FigureRecords
 from app.services.bookstore.pieces import Piece
 
 _SCHEMA = """
@@ -55,8 +57,7 @@ class StoredPiece:
 
 
 # A figure description is a piece with a negative position, far below any text piece's
-# neighbourhood, and its own section, so it never appears inside a passage.
-_FIGURE_BASE = -1_000_000
+# neighbourhood, and its own section, so it never appears inside a passage (FIGURE_BASE).
 
 
 # Every query is one literal; values go in as ? parameters, never into the SQL text.
@@ -101,8 +102,10 @@ def match_expression(query: str) -> str:
 class Catalog:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+        self.data_dir = path.parent  # pictures of figures are saved below it
         self._db = sqlite3.connect(path)
         self._db.executescript(_SCHEMA)
+        self.figures = FigureRecords(self._db)  # created on open; old stores get it lazily
 
     def close(self) -> None:
         self._db.close()
@@ -130,7 +133,14 @@ class Catalog:
             )
             self._db.execute("DELETE FROM pieces WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM figure_pages WHERE book_id = ?", (record.id,))
+            self._db.execute(
+                "DELETE FROM figure_text WHERE figure_id IN"
+                " (SELECT id FROM figures WHERE book_id = ?)",
+                (record.id,),
+            )
+            self._db.execute("DELETE FROM figures WHERE book_id = ?", (record.id,))
             self._db.execute("DELETE FROM books WHERE id = ?", (record.id,))
+        shutil.rmtree(self.data_dir / "figures" / str(record.id), ignore_errors=True)
 
     def compact(self) -> None:
         """Rewrite the keyword index and the file so removed text does not linger on disk."""
@@ -191,7 +201,7 @@ class Catalog:
             cursor = self._db.execute(
                 "INSERT INTO pieces (book_id, position, page, section, text, heading, label, "
                 "vector) VALUES (?, ?, ?, ?, ?, '', '', ?)",
-                (book_id, _FIGURE_BASE - page, page, -page, text, array("f", vector).tobytes()),
+                (book_id, FIGURE_BASE - page, page, -page, text, array("f", vector).tobytes()),
             )
             piece_id = int(cursor.lastrowid or 0)
             self._db.execute("INSERT INTO pieces_fts (rowid, text) VALUES (?, ?)", (piece_id, text))

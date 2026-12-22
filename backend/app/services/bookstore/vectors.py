@@ -105,6 +105,13 @@ class VectorIndex:
                     ],
                 )
 
+    def delete_points(self, ids: list[int]) -> None:
+        with _reach("deleting from Qdrant"):
+            self._client.delete(
+                collection_name=self._config.collection,
+                points_selector=models.PointIdsList(points=[*ids]),
+            )
+
     def delete_book(self, book_id: int) -> None:
         with _reach("deleting from Qdrant"):
             self._client.delete(

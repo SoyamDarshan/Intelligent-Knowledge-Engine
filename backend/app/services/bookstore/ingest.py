@@ -1,5 +1,6 @@
 """Load every book below some folders, skipping what is already loaded unchanged."""
 
+import difflib
 import hashlib
 import re
 from collections.abc import Callable, Iterable
@@ -28,12 +29,27 @@ def check_model(catalog: Catalog, index: BookIndex) -> None:
         )
 
 
+def close_names(catalog: Catalog, name: str) -> list[str]:
+    """Loaded book names that share a word with ``name`` or look like it, at most five."""
+    words = [w for w in re.split(r"\W+", name.casefold()) if len(w) >= 3]
+    names = [b.name for b in catalog.books()]
+    shared = [n for n in names if any(w in n.casefold() for w in words)]
+    alike = difflib.get_close_matches(name, names, n=5, cutoff=0.4)
+    return list(dict.fromkeys([*alike, *shared]))[:5]
+
+
+def no_book_message(catalog: Catalog, name: str) -> str:
+    close = close_names(catalog, name)
+    hint = f"close names: {'; '.join(close)}" if close else "see the books command for the names"
+    return f"no book matches {name!r}; {hint}"
+
+
 def find_book(catalog: Catalog, name: str) -> BookRecord:
     """The one book with this name (ignoring case) or this full path."""
     wanted = name.casefold()
     found = [b for b in catalog.books() if wanted in (b.name.casefold(), b.path.casefold())]
     if not found:
-        raise BookNotFound(f"no loaded book is called {name!r}; see the books command")
+        raise BookNotFound(no_book_message(catalog, name))
     if len(found) > 1:
         paths = ", ".join(b.path for b in found)
         raise BookNotFound(f"several books are called {name!r}; give the full path: {paths}")
@@ -81,6 +97,8 @@ class Ingestor:
         self._piece_chars = piece_chars
         self._progress = progress
         self._removed = False
+        # Books whose figure records went with the old copy: name -> records lost.
+        self.figure_records_dropped: dict[str, int] = {}
 
     def run(self, folders: Iterable[Path]) -> Report:
         files = find_files(folders)
@@ -153,6 +171,10 @@ class Ingestor:
     def _forget(self, path: str) -> None:
         record = self._catalog.book_by_path(path)
         if record is not None:
+            lost = self._catalog.figures.count(record.id)
+            if lost:
+                self.figure_records_dropped[record.name] = lost
+                self._progress(f"{record.name}: {lost} figure records go with the old copy")
             self._index.delete_book(record.id)
             self._catalog.remove(path)
             self._removed = True

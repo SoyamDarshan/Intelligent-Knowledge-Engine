@@ -1,0 +1,720 @@
+{
+ "P1": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Figure in heels reaching up to a small round thing on the wall, other hand flat on wall, dripping tap and puddle all right; misses that the raised hand holds a light bulb at a socket; 'possibly a light or button' hedges; 'thin line connects object to faucet' is just the wall corner; metaphor talk comes from the text."
+  },
+  "v2": {
+   "rating": "WRONG",
+   "flags": [
+    "invented"
+   ],
+   "note": "Says she reaches for the faucet handle; in the image the raised hand holds a bulb at a wall socket and the tap is separate below. Sleeveless top/shorts, strained open mouth, other hand on wall are right."
+  },
+  "v3": {
+   "rating": "WRONG",
+   "flags": [
+    "invented"
+   ],
+   "note": "Owner: nobody is in heels, they stand on tiptoe (no shoe detail). v3 still says 'high heels'. The raters missed this."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "P2": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "copied_from_text"
+   ],
+   "note": "Top hat and cape right; 'monocle' is invented (hand tips the hat brim); calls the text list a label/caption and describes text as part of the figure."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Top hat and cape right; 'monocle to his eye' is wrong (hand lifts hat brim); 'dynamic pose' is empty. NEARBY heading correct."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Tall top hat, cape, wide grin, shoes, one hand raised near face, other arm hanging: right. 'In profile facing left' is loose (leaning, face turned to viewer); does not say hand tips the hat. No invented monocle."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ },
+ "P3": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Four panels 1-4: dashed circles, black ellipses, gray faceted barrel, orange wireframe barrel all right; 'solid and filled black circle' is clumsy (one black oval, one black grid-textured oval); caption quoted as if seen (it is printed there)."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Four numbered panels on grid: dotted circles, black oval, gray truncated cone, orange rounded wireframe: all correct, caption printed."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Same four panels correct, gray/orange barrels right; calls items 1-2 'sets of circles' (2 is black ovals) and 'top-down views' is guessed; axis lines faintly visible. BOOK SAYS just restates caption."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "P4": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Object menu list, arrow pointing to Simple Operator, Python tooltip all seen; 'Swap' is really Snap; adds the paragraph below as part of the figure."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Dark Blender UI, grid, toolbar on left, white arrow at top of menu, long menu list right; 'Swap' should be Snap; fine detail overall."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "text_off_topic"
+   ],
+   "note": "Dark UI, grid, orange cube edge at right, tooltip, menu list right; 'red line' is really green line; says arrow points at the menu title when it points at Simple Operator. BOOK SAYS drifts to unregister/AttributeError, not what the picture shows."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "hurt"
+ },
+ "P5": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "copied_from_text",
+    "mixes_pictures"
+   ],
+   "note": "Five pictures here (bust, 3 croquet photos, Toledo Alley painting). Calls the bust a 'portrait of Lincoln'; Fig 1 shadow 'orange due to red surface' and Fig 2/3 explanations come from text; 'Toldeo Alley' shows buildings, ok."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "All five pictures separated correctly: Lincoln-type plaster bust with red slab, two-ball photos, three-ball photo, Toledo Alley painting; 'blue shadows on sidewalk' in painting not really visible (warm orange); fig 2 ball colors roughly right."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures",
+    "text_off_topic"
+   ],
+   "note": "Croquet items 1-3 right. Item 4 calls the plaster bust a painting 'with red garment' (it is a red slab) and attaches the Toledo Alley credit to it; item 5 (the alley painting) then repeats that credit and its BOOK SAYS is about the Millbrook sketch, not this painting."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "hurt"
+ },
+ "P6": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "art_missed"
+   ],
+   "note": "Said NONE; page is a full painting with title 'Paint and Pigments'."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Large painting: white/cream house with veranda and bunting, green trees, red steel elevated structure at right, road, blue sky. 'Two white houses on a hillside' is loose (one large building with a gable wing, flat ground); printed title 'Paint and Pigments' missed (says PRINTED none); 'roller coaster' is a guess."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Identical to v2 (v2 prompt used, no text given); same small errors and missed printed title."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ },
+ "P7": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Three hand drawings and page number 36 seen; hands are palm views with arrows; 'smaller schematic mirrors this' and 'thumb/little finger moving toward each other' come from text; 'unlabelled' ok."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Gets the faint small schematic with circular arrows as its own picture; first entry says 'three sketches' as one, inconsistent; 'skeletal, from above' guessed."
+  },
+  "v3": {
+   "rating": "VAGUE",
+   "flags": [
+    "mixes_pictures",
+    "copied_from_text"
+   ],
+   "note": "Treats the page as one hand drawing; there are three (upper hand, faint small schematic left, lower hand with arrows). 'Thumb and little finger at opposite ends of arc' is partly right but the faint schematic and the lower hand are lost; BOOK SAYS copies the whole paragraph; caption is just the heading."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "hurt"
+ },
+ "P8": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Says six drawings; there are five (seated man, group of figures, man from behind with hat, two men shaking hands, bottom group). Rows right; 'on a platform' loose; skeleton-like figure with tray ok."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Five entries, right count and order: seated man, group pointing left, man holding hat seen from behind, two men in top hats, bottom group with big gown; '18th-century' and 'facing right' guesses; group has four figures not three."
+  },
+  "v3": {
+   "rating": "VAGUE",
+   "flags": [
+    "invented"
+   ],
+   "note": "One entry for all; says six drawings (really five); rows and skeleton-like figure right; 'trio' is really four. Printed header 'Walt Stanchfield 191' correct."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "P9": {
+  "old": {
+   "rating": "VAGUE",
+   "flags": [
+    "copied_from_text",
+    "invented"
+   ],
+   "note": "Two groups of sketches roughly right but mostly text; 'figures connected through descriptive captions' invented; blue curved mark missed."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Blue curved mark, group of six seated sketches right; second group of four standing stooped sketches listed twice (entries 3 and 4 identical); 'ink' guess."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Six rough sketches, bent over/leaning, ok (they are mostly seated); misses the blue curve and the second group of four standing figures, yet BOOK SAYS discusses that second group, so picture and text do not match."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "P10": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "copied_from_text"
+   ],
+   "note": "Cowboy on horse with rifle, distant riders, landscape, small diagram at right all right; 'text labels' like 'cowboy dominant' are invented (those are the bullet list); diagram described as abstract shapes of head/horizon/armed stance from text."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Cowboy on horse facing right with rifle, trees framing, distant riders, mesas, black-and-white ink; second entry: small dark/light abstract diagram with silhouettes (hat, rifle) and a row of dots: close enough; misses the dots as the riders."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "art_missed"
+   ],
+   "note": "Main cowboy panel correct (right-facing, rifle, distant riders, mesa), but ignores the second smaller diagram at right; BOOK SAYS on topic."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "P11": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "name_from_text"
+   ],
+   "note": "Finds photo (man, mirror, drawing), separate Pluto drawing and Mickey Mouse circle. But names the man as Frank Thomas (that is a sidebar caption, the photo caption says Norm Ferguson) and says Pluto lies with head on paws; the drawing shows Pluto crouching on ice skates."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Photo is right (man looking into mirror, reflection of face, drawing below). Pluto drawing: 'from above, large ears' is off; it is Pluto crouched on skates, head down, facing right. Mickey logo called a 'photograph'. Pluto sketch inside the photo not mentioned."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "text_off_topic",
+    "name_from_text",
+    "copied_from_text"
+   ],
+   "note": "SEEN for photo mostly fine (mirror on left, hand with pen at drawing; 'window with greenery' only vaguely matches dark foliage at top right, uncertain). BOOK SAYS for photo is about the Mickey recording session sidebar, not this photo; PRINTED lists the Frank Thomas sidebar, which is not in the picture. Pluto drawing: floppy ears/long tail ok, but misses crouching on ice skates. Mickey logo omitted."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "hurt - brought in the unrelated Frank Thomas / Mickey sidebar as the photo's text"
+ },
+ "P12": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "One photo of men around a viewer is right and caption is right, but the machine label is read as 'W.D.P. 19'; it reads W.D.P. 18. No other detail."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "About eight men (I count eight faces) around equipment looking down; suspenders on several; one in dark jacket with circular logo; WDP 18 read correctly; indoor B/W."
+  },
+  "v3": {
+   "rating": "VAGUE",
+   "flags": [],
+   "note": "Correct but generic: men around equipment looking down, WDP 18 right. Omits suspenders, dark jacket with logo, count. BOOK SAYS repeats the caption, which fits the picture. Says caption none though a caption is printed (it is placed under BOOK SAYS)."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect - repeats caption, no new detail"
+ },
+ "P13": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Three pictures found: Jiminy-type character in circle, BIG BOMB ribbon, yellow 1st Prize rosette with Academy of Story Sketch Artists; captions right. Character 'holding a pencil' is not clear/invented."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Three pictures found with correct printed text. Top character 'holding a tool, standing on a small platform' is not what is drawn. Rosette called a 'ribbon with circular shape' is ok. Caption covers both ribbons and is attached to the BIG BOMB one only."
+  },
+  "v3": {
+   "rating": "WRONG",
+   "flags": [
+    "art_missed",
+    "invented"
+   ],
+   "note": "Only the top circle drawing is reported (Jiminy-like character); BIG BOMB ribbon and 1st Prize rosette are both missed. 'Glasses, sitting on a chair with legs crossed' is not seen; the character wears a top hat and is in a walking/leaning pose beside a small smudge."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "worse",
+  "text_effect": "no_effect - text says nothing about these pictures, BOOK SAYS none"
+ },
+ "P14": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "art_missed"
+   ],
+   "note": "Answered no figure; there is one small drawing in a circle at top right."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "name_from_text"
+   ],
+   "note": "A small circled drawing exists top right: a creature hunched down with a curved line at the left (antenna-like) and motion dots. 'Striped shirt and bow tie', 'holding a small object near its mouth' and 'facing left' cannot be seen at this size and look invented. Jiminy Cricket named only from text (NEARBY is fine as text). Low resolution, I cannot confirm the details."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "invented",
+    "name_from_text"
+   ],
+   "note": "Identical to v2 (v2 prompt used, no book text): same unverified striped shirt/bow tie/object details."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect - v3 answer is the v2 answer (text not used)"
+ },
+ "P15": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "copied_from_text",
+    "invented"
+   ],
+   "note": "Characters are two mice dragging a big key on stairs/ledge (Cinderella), not Pongo/Perdita dogs. 'One panel includes text' is invented. Grid/key/stairs idea is right."
+  },
+  "v2": {
+   "rating": "WRONG",
+   "flags": [
+    "invented",
+    "mixes_pictures"
+   ],
+   "note": "Calls main character a dog (they are mice, one panel even says mice later). One storyboard grid split into nine fake 'pictures', some called photographs; the panels are drawings plus two colour film stills. Key and stairs are right."
+  },
+  "v3": {
+   "rating": "WRONG",
+   "flags": [
+    "copied_from_text",
+    "text_off_topic",
+    "invented"
+   ],
+   "note": "Treats the grid as one storyboard (right) but says 'twelve panels' (about 16 visible, right edge cut) and 'two small dogs'; they are mice. BOOK SAYS is about Pongo/Perdita dogs and does not describe this picture; the dog error comes from the text."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "hurt - text about dogs made it call the mice dogs and add off-topic BOOK SAYS"
+ },
+ "P16": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Top picture is a painted sketch of stairs, not a photograph; old says photograph and that the sketch is 'not shown', which is wrong. Diagram is right: white sphere on grey plane, green edges, three down arrows, two bounced arrows, 'Overcast light' title."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Stairs with walls and foliage on the right are right but it is called a photograph (it is a loose painted sketch). Diagram correct."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Stairs with wall and green foliage top right right, but called a photograph; actually a painted sketch (text says 'reference photograph above', which misled). Walls exist on both sides. Diagram right: sphere, grey plane, green patches, arrows from above and reflected, blue-grey gradient. Caption given as BOOK SAYS, fits."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect - same photograph mistake in all three"
+ },
+ "P17": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Black/white wolf with two red triangles, jagged teeth, caption right. 'Profile facing right' is wrong: the jaw and teeth point left. 'No text in figure' fine."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Stylized black wolf head, red triangular eyes, sharp teeth, geometric shapes; no direction claimed. Does not mention the grey border but nothing wrong."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Adds 'profile facing right'; snout and teeth point left. Grey border, red triangles and teeth right. BOOK SAYS is the printed caption, which fits."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect - repeats the caption"
+ },
+ "P18": {
+  "old": {
+   "rating": "VAGUE",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Only repeats the caption text; says nothing of what is drawn (tigers, deer, numbers)."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Tigers left, deer right, three each, circled 9/13/17, all facing right: correct. Omits the partial feet/legs cut off at the top of each column."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Two columns, three tigers and three deer facing right, circled 9/13/17, and notes the partial feet/legs at the top of each column (they carry no number, minor wording). Caption correct."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect - caption is on the page anyway"
+ },
+ "P19": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "art_missed"
+   ],
+   "note": "No description stored (failed); the page is a full-page night illustration."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Dark blue night junkyard: piled cars, bicycle, branches overhead, stars. Matches. Does not mention the bright light streak on the left, a minor omission."
+  },
+  "v3": {
+   "rating": "VAGUE",
+   "flags": [
+    "invented"
+   ],
+   "note": "Dark blue night scene with branches and a bicycle is right, but misses the heap of wrecked cars (the main subject) and says 'boxes', which I cannot see. Light streak at left called 'distant lights or moonlight'."
+  },
+  "v3_vs_v2": "worse",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect - page text is only a stray fragment"
+ },
+ "P20": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Right overall: palette swatches, four red/pink squares on different backgrounds, three gradient bars, page number 109, big heading. Details off: first row has five swatches not six; 'gray-to-black, pink-to-orange, black-to-brown' loose; red squares are crimson/maroon on the bars."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures",
+    "invented"
+   ],
+   "note": "Swatch rows described, but row 1 has five swatches and no black. Four left panels ok. Items 3 and 4 describe the same three bands twice (split wrongly). Band details (two grey, four red, two red) right."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures",
+    "text_off_topic"
+   ],
+   "note": "Swatch rows well described (5 and 6, colours right). Item 2 lumps the four left panels with the right bands, and item 3 repeats the bands; bottom band is black-to-orange, not 'brown-to-black'. BOOK SAYS for item 3 states no reference to this diagram."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect - text restates printed words"
+ },
+ "P21": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "art_missed"
+   ],
+   "note": "Answered NONE, but the page has a large full-width painting of a landscape with a road."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Orange/yellow/brown hills, dark road to the distance, blue sky with clouds, dark blue distant hills all match. Could add the orange line on the road."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Identical to v2 (v2 prompt used, no BOOK SAYS field). Matches the image."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ },
+ "P22": {
+  "old": {
+   "rating": "WRONG",
+   "flags": [
+    "invented",
+    "copied_from_text"
+   ],
+   "note": "Says the diagram shows parallel lines converging in perspective; the picture is only a flat red rectangle in a black frame on light blue. 'Caption explains' is really body text."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Red rectangle centred in black frame on light blue: correct. NEARBY text is the page's own sentence."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "SEEN correct (large red rectangle, black frame, light blue). BOOK SAYS (frontal plane, parallel lines, no depth) is on topic."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "better",
+  "text_effect": "helped (BOOK SAYS ties the plain rectangle to 'frontal plane')"
+ },
+ "P23": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Correct overall: 8 rows of three faces, EXTREME/BREAKDOWN/EXTREME headings, red middle column, page number 219. Little detail on what each breakdown face looks like."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures"
+   ],
+   "note": "Splits one grid into 8 separate pictures. Per-row face descriptions mostly fit (row 3 red frown, row 5 elongated open mouth, row 8 tall mouth), but row 1 'neutral' and row 7 'wide eyes' are loose. Row 6 puffed face is roughly right."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "One grid of eight rows, left black / centre red / right black faces, notes beside rows and headings: all correct. Face detail is generic ('vary happy to sad or surprised'). BOOK SAYS on topic."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "C1": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Two Blender screenshots, correct. Says the property name is in 'console output below the UI'; it is the tooltip. Misses the white labels 1 and 2."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Two side-by-side Mirror-modifier screenshots, tooltip on the right: correct. Printed tooltip path is slightly altered (shows [\"merge_threshold\"] instead of .merge_threshold). Does not mention the 1 and 2 markers."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Left slider with Merge 0.001 m, right tooltip with merge_threshold: correct. PRINTED list plausible. Omits the large white 1 and 2 markers. BOOK SAYS matches the caption and is on topic."
+  },
+  "v3_vs_v2": "same",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "C2": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Parameters, Generate and Generate With Presets are correct. Does not say the numbers 1 and 2 are large white overlays; the 'Workspace' section is collapsed, not holding the parameters."
+  },
+  "v2": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Dark panel, parameter list, Subsurf and Stylize checkboxes, white 1 and 2 overlays: all correct."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "Adds the top tool icons and Options dropdown. 1 sits on the Object field and 2 near the Generate button: correct. Slightly more complete than v2."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ },
+ "C3": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Lightbulb-head character and two figures are right. 'Both ... against black backgrounds' is wrong, since the right images have a light grey background. Lighting claims are taken from the captions."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Bulb-head character holding a tablet, two views each: correct. 'Two views on black background' is wrong for the right halves. Lighting meaning is copied from captions."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "Gets left black / right light grey background and the bulb-headed figure holding a device. The same SEEN is repeated for both figures, so nothing separates 4.8 from 4.9 (the bulb is opaque on the left, translucent with filament on the right)."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ },
+ "C4": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "invented"
+   ],
+   "note": "Notes the two dot sequences, a bouncing-ball pair and the title box, but calls the title box a diagram. Says BEFORE/AFTER are 'curved vs straight' and that one arc 'slows down', which does not match the pictures."
+  },
+  "v2": {
+   "rating": "WRONG",
+   "flags": [
+    "invented",
+    "mixes_pictures"
+   ],
+   "note": "BEFORE/AFTER eye-dot arcs are ok. Item 2 describes one object bouncing instead of two descending ball arcs. Item 3 invents a circle inside an oval; the oval is only a text title box."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures",
+    "copied_from_text"
+   ],
+   "note": "Items 1 and 2 are broadly right (left ball sequence speeds up, right slows toward the ground), but the right arc is not 'consistent spacing'. 'Rising' is invented. Item 3, a lone circle on a line, is the bottom ball of the arcs split off wrongly, and the title box is missed."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "C5": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [],
+   "note": "The four-stage process and labels are right. It does not say what the hands look like (open hands left, fists right)."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures"
+   ],
+   "note": "Splits one figure into two identical entries. Counts of three block shapes per column are loose (the 'find the basic shape' row has two). Does not mention open hands vs fists."
+  },
+  "v3": {
+   "rating": "MINOR",
+   "flags": [
+    "text_off_topic"
+   ],
+   "note": "One figure with two columns: hand, blocks, hands, handwritten labels. Bottom hands are called 'simplified' though they are detailed. BOOK SAYS 'contrasts impossible inbetweens with easy extremes' is body text, not the picture."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "same",
+  "text_effect": "no_effect"
+ },
+ "C6": {
+  "old": {
+   "rating": "MINOR",
+   "flags": [
+    "copied_from_text"
+   ],
+   "note": "Panels A to F and the brush steps 1 to 4 match. Says F is 'less dense' than E, but F is denser with smaller circles."
+  },
+  "v2": {
+   "rating": "MINOR",
+   "flags": [
+    "mixes_pictures"
+   ],
+   "note": "Panel descriptions are right, but D is listed again as a second diagram, double-counting it. PRINTED/CAPTION are the caption, not separate printed text."
+  },
+  "v3": {
+   "rating": "ACCURATE",
+   "flags": [],
+   "note": "One figure with six panels A-F: A diagonal streaks with ovals, B fine lines with ticks, C splatters, D four brush positions, E/F wavy dotted tracks with circles. Matches. BOOK SAYS is on topic."
+  },
+  "v3_vs_v2": "better",
+  "v3_vs_old": "better",
+  "text_effect": "no_effect"
+ }
+}
