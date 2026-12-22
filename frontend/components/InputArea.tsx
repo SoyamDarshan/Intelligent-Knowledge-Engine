@@ -1,5 +1,5 @@
 import React, { useState, KeyboardEvent } from "react";
-import { SendHorizontal, Paperclip, Sparkles } from "lucide-react";
+import { SendHorizontal, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface InputAreaProps {
@@ -33,14 +33,6 @@ export function InputArea({ onSend, disabled }: InputAreaProps) {
           "focus-within:bg-black/60 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20 focus-within:shadow-[0_0_60px_rgba(168,85,247,0.15)]",
         )}
       >
-        <button
-          disabled={disabled}
-          className="p-3 text-muted-foreground hover:text-white hover:bg-white/10 rounded-2xl transition-all duration-300 hover:scale-110 active:scale-95"
-          title="Attach File"
-        >
-          <Paperclip size={20} />
-        </button>
-
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
