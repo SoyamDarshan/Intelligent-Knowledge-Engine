@@ -10,6 +10,7 @@ Summary = dict[str, dict[str, Scores]]
 _SCORED = ("section", "figure")  # the groups with reference pages
 # Metric names in table order, with how each is printed.
 _COLUMNS = {
+    "n": "d",
     "correct": ".2f",
     "correct_when_retrieved": ".2f",
     "correct_when_missed": ".2f",
@@ -37,13 +38,15 @@ def summarise(records: Sequence[Record]) -> Summary:
 def _scores(group: str, records: Sequence[Record]) -> Scores:
     scored = records if group in _SCORED else []
     return {
+        "n": len(records),
         "correct": _correct(scored),
         "correct_when_retrieved": _correct([r for r in scored if r["retrieved"] is True]),
         "correct_when_missed": _correct([r for r in scored if r["retrieved"] is False]),
-        "supported": _mean(mark for r in records for mark in r["supported"] or []),
+        "supported": _mean(mark for r in records for mark in _supported(r)),
         "quotes_found": _mean(found for r in records for found in r["quotes"]),
         "refused": _mean(r["found"] is False for r in records if group == "unrelated"),
         "failed": _mean(_failed(r) for r in records),
+        "judged": _mean(r["supported"] is not None for r in records if r["found"] is True),
         "unjudged": _mean(_unjudged(r) and group in _SCORED for r in records),
         "seconds": _mean(r["seconds"] for r in records),
         "cost": _mean(r["cost"] for r in records if r["cost"] is not None),
@@ -53,6 +56,13 @@ def _scores(group: str, records: Sequence[Record]) -> Scores:
 def _correct(records: Sequence[Record]) -> float | None:
     """Share marked "yes". Failed and unjudged records stay in the count, as not correct."""
     return _mean(r["correct"] == "yes" and not _failed(r) for r in records)
+
+
+def _supported(record: Record) -> list[bool]:
+    """Per judged claim: the quote was found and the judge accepted it."""
+    if record["supported"] is None:
+        return []
+    return [found and ok for found, ok in zip(record["quotes"], record["supported"], strict=True)]
 
 
 def _failed(record: Record) -> bool:
@@ -83,9 +93,19 @@ def _cell(value: float | None, spec: str) -> str:
 
 
 def review_sheet(records: Sequence[Record], count: int = 20) -> str:
-    """Markdown entries for a person to check, the same ones whatever order the records are in."""
-    entries = [_entry(number, record) for number, record in enumerate(_sample(records, count), 1)]
-    return "\n\n".join(entries)
+    """Markdown entries for a person to check, the same ones whatever order the records are in.
+
+    Only records with reference pages and a correctness mark are sampled. The judge's marks come
+    after all entries, so they are not in view while a person writes their own.
+    """
+    marked = [r for r in records if r["group"] in _SCORED and r["correct"] is not None]
+    sample = list(enumerate(_sample(marked, count), 1))
+    entries = [_entry(number, record) for number, record in sample]
+    marks = [
+        f"- {number}: correct={record['correct']}, supported={record['supported']}"
+        for number, record in sample
+    ]
+    return "\n\n".join([*entries, "# Judge's marks", "\n".join(marks)])
 
 
 def _sample(records: Sequence[Record], count: int) -> list[Record]:
@@ -106,11 +126,19 @@ def _sample(records: Sequence[Record], count: int) -> list[Record]:
 
 
 def _entry(number: int, record: Record) -> str:
-    # Indented, so nothing in a model's reply can read as markdown or as another entry.
-    answer = "\n".join(f"    {line}" for line in record["answer"].splitlines())
     facts = "\n".join(
-        f"- {name}: {record[name]}"
-        for name in ("query", "retrieved", "found", "correct", "quotes", "supported", "error")
+        f"- {name}: {record[name]}" for name in ("query", "retrieved", "found", "quotes")
     )
+    blocks = {
+        "Reference": record.get("reference", ""),
+        "Answer": record["answer"],
+        "Error": record["error"] or "",
+    }
+    body = "\n\n".join(f"{name}:\n\n{_indented(text)}" for name, text in blocks.items() if text)
     heading = f"## {number} — {record['model']} — {record['group']}"
-    return f"{heading}\n\n{facts}\n\n{answer}\n\nYour mark:"
+    return f"{heading}\n\n{facts}\n\n{body}\n\nYour mark:"
+
+
+def _indented(text: str) -> str:
+    """Book or model text, indented so none of it can read as markdown or as another entry."""
+    return "\n".join(f"    {line}" for line in text.splitlines())

@@ -56,6 +56,30 @@ def test_supported_and_quotes_are_shares_of_claims():
     assert (group["quotes_found"], group["supported"]) == (0.75, 0.5)
 
 
+def test_a_claim_with_a_quote_that_was_not_found_is_not_supported():
+    group = summarise([rec(quotes=[True, False], supported=[True, True])])["m"]["section"]
+    assert (group["quotes_found"], group["supported"]) == (0.5, 0.5)
+
+
+def test_each_group_reports_how_many_records_it_has():
+    group = summarise([rec(), rec(), rec(found=None, correct=None, supported=None)])
+    assert group["m"]["section"]["n"] == 3
+
+
+def test_an_unreadable_judge_reply_shows_in_judged_for_every_group():
+    records = [
+        rec(group="topic", correct=None),
+        rec(group="topic", correct=None, supported=None),
+        rec(group="topic", found=False, correct=None, quotes=[], supported=None),
+    ]
+    assert summarise(records)["m"]["topic"]["judged"] == 0.5
+
+
+def test_judged_is_nothing_when_nothing_was_answered():
+    record = rec(group="unrelated", found=False, correct=None, quotes=[], supported=None)
+    assert summarise([record])["m"]["unrelated"]["judged"] is None
+
+
 def test_topic_has_no_correctness_score():
     record = rec(group="topic", retrieved=None, correct=None)
     group = summarise([record])["m"]["topic"]
@@ -88,8 +112,8 @@ def test_table_has_a_row_per_model_and_group_and_dashes_for_nothing():
     text = table(summarise([rec(), rec(model="n", group="topic", correct=None)]))
     header, _, first, second = text.splitlines()
     assert "correct_when_missed" in header and "cost" in header
-    assert first.startswith("| m | section | 1.00 |")
-    assert second.startswith("| n | topic | - |")
+    assert first.startswith("| m | section | 1 | 1.00 |")
+    assert second.startswith("| n | topic | 1 | - |")
 
 
 def test_review_sheet_is_stable_and_limited():
@@ -112,3 +136,40 @@ def test_review_sheet_answer_text_cannot_add_entries():
     sheet = review_sheet([rec(answer="line\n## not an entry")])
     assert [line for line in sheet.splitlines() if line.startswith("## ")] == ["## 1 — m — section"]
     assert "    ## not an entry" in sheet
+
+
+def test_review_sheet_takes_only_marked_section_and_figure_records():
+    records = [
+        rec(query="kept-section"),
+        rec(query="kept-figure", group="figure", correct="no"),
+        rec(query="topic", group="topic", correct=None),
+        rec(query="unrelated", group="unrelated", found=False, correct=None),
+        rec(query="unjudged", correct=None, supported=None),
+    ]
+    sheet = review_sheet(records)
+    assert sheet.count("## ") == 2
+    assert "kept-section" in sheet and "kept-figure" in sheet
+
+
+def test_review_sheet_shows_the_reference_indented():
+    sheet = review_sheet([rec(reference="page one\n## page two")])
+    assert "    page one\n    ## page two" in sheet
+    assert review_sheet([rec()]).count("## ") == 1
+
+
+def test_review_sheet_keeps_the_judge_marks_at_the_end():
+    records = [
+        rec(query="q1", correct="partly", supported=[False]),
+        rec(query="q2"),
+    ]
+    entries, marks = review_sheet(records).split("# Judge's marks")
+    assert entries.count("Your mark:") == 2
+    assert "partly" not in entries and "correct" not in entries and "supported" not in entries
+    assert "1: correct=partly, supported=[False]" in marks
+    assert "2: correct=yes, supported=[True]" in marks
+
+
+def test_review_sheet_indents_the_error():
+    sheet = review_sheet([rec(error="bad\n## reply")])
+    assert "    bad\n    ## reply" in sheet
+    assert [line for line in sheet.splitlines() if line.startswith("## ")] == ["## 1 — m — section"]
