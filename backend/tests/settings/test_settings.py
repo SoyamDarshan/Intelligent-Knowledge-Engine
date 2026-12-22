@@ -71,6 +71,7 @@ class TestEnvironmentNames:
             ("OPENAI_API_KEY", "k1", "llm", "openai_api_key", "k1"),
             ("ANTHROPIC_API_KEY", "k2", "llm", "anthropic_api_key", "k2"),
             ("GEMINI_API_KEY", "k3", "llm", "gemini_api_key", "k3"),
+            ("OPENROUTER_API_KEY", "k4", "llm", "openrouter_api_key", "k4"),
             ("BOOKS_QDRANT_URL", "http://q:1", "books", "qdrant_url", "http://q:1"),
             ("BOOKS_OLLAMA_URL", "http://o:2", "books", "ollama_url", "http://o:2"),
             ("BOOKS_COLLECTION", "trial", "books", "collection", "trial"),
