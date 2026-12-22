@@ -1,0 +1,114 @@
+"""Scores per model and question group, and the sheet a person checks the marks on."""
+
+import pytest
+
+from evals.answer_report import review_sheet, summarise, table
+
+
+def rec(**over):
+    base = {
+        "model": "m",
+        "group": "section",
+        "query": "q",
+        "retrieved": True,
+        "found": True,
+        "quotes": [True],
+        "supported": [True],
+        "correct": "yes",
+        "error": None,
+        "seconds": 2.0,
+        "cost": None,
+        "answer": "a",
+    }
+    return {**base, **over}
+
+
+def test_partly_is_not_correct_and_failures_count_against():
+    records = [
+        rec(),
+        rec(correct="partly"),
+        rec(found=None, correct=None, quotes=[], supported=None),
+    ]
+    group = summarise(records)["m"]["section"]
+    assert group["correct"] == pytest.approx(1 / 3)
+    assert group["failed"] == pytest.approx(1 / 3)
+    assert group["cost"] is None
+
+
+def test_unjudged_is_reported_and_not_correct():
+    group = summarise([rec(correct=None, supported=None)])["m"]["section"]
+    assert group["unjudged"] == 1.0 and group["correct"] == 0.0
+
+
+def test_a_failed_judge_call_counts_as_failed_not_unjudged():
+    group = summarise([rec(error="timeout", correct=None, supported=None)])["m"]["section"]
+    assert (group["failed"], group["unjudged"], group["correct"]) == (1.0, 0.0, 0.0)
+
+
+def test_correct_split_by_retrieval():
+    group = summarise([rec(), rec(retrieved=False, correct="no")])["m"]["section"]
+    assert (group["correct_when_retrieved"], group["correct_when_missed"]) == (1.0, 0.0)
+
+
+def test_supported_and_quotes_are_shares_of_claims():
+    records = [rec(quotes=[True, True, False], supported=[True, False, False]), rec()]
+    group = summarise(records)["m"]["section"]
+    assert (group["quotes_found"], group["supported"]) == (0.75, 0.5)
+
+
+def test_topic_has_no_correctness_score():
+    record = rec(group="topic", retrieved=None, correct=None)
+    group = summarise([record])["m"]["topic"]
+    assert group["correct"] is None and group["unjudged"] == 0.0 and group["refused"] is None
+
+
+def test_unrelated_refusal():
+    records = [
+        rec(
+            group="unrelated",
+            found=False,
+            correct=None,
+            quotes=[],
+            supported=None,
+            retrieved=None,
+        )
+    ]
+    group = summarise(records)["m"]["unrelated"]
+    assert group["refused"] == 1.0 and group["unjudged"] == 0.0
+    assert group["correct"] is None and group["quotes_found"] is None
+
+
+def test_seconds_and_cost_are_means_over_what_was_measured():
+    records = [rec(cost=0.5), rec(seconds=4.0, cost=None)]
+    group = summarise(records)["m"]["section"]
+    assert (group["seconds"], group["cost"]) == (3.0, 0.5)
+
+
+def test_table_has_a_row_per_model_and_group_and_dashes_for_nothing():
+    text = table(summarise([rec(), rec(model="n", group="topic", correct=None)]))
+    header, _, first, second = text.splitlines()
+    assert "correct_when_missed" in header and "cost" in header
+    assert first.startswith("| m | section | 1.00 |")
+    assert second.startswith("| n | topic | - |")
+
+
+def test_review_sheet_is_stable_and_limited():
+    records = [rec(query=f"q{i}") for i in range(50)]
+    assert review_sheet(records) == review_sheet(records)
+    assert review_sheet(records).count("## ") == 20
+    assert review_sheet(records) == review_sheet(records[::-1])
+
+
+def test_review_sheet_is_spread_over_models_and_over_the_questions():
+    records = [rec(model="a", query=f"q{i:02}") for i in range(40)]
+    records += [rec(model="b", query=f"q{i:02}") for i in range(3)]
+    sheet = review_sheet(records, count=10)
+    assert sheet.count("## ") == 10
+    assert sheet.count("— b —") == 3 and sheet.count("— a —") == 7
+    assert "q00" in sheet and "q34" in sheet
+
+
+def test_review_sheet_answer_text_cannot_add_entries():
+    sheet = review_sheet([rec(answer="line\n## not an entry")])
+    assert [line for line in sheet.splitlines() if line.startswith("## ")] == ["## 1 — m — section"]
+    assert "    ## not an entry" in sheet
