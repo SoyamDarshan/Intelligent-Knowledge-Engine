@@ -1,0 +1,80 @@
+"""What the answering and judging models are asked, and the judge's reply read back. No I/O."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from evals.answer_format import Answer, load_reply
+
+_CORRECT = ("yes", "partly", "no")
+
+_ANSWER_PROMPT = """\
+Answer the question using only the numbered passages below.
+Reply with JSON only, in this shape:
+{{"found": true, "claims": [{{"text": "one statement of the answer", "source": 1, \
+"quote": "words from that passage"}}]}}
+"source" is the number of the passage. "quote" is copied exactly from that passage, without
+changing, joining or shortening words.
+If the passages do not answer the question, reply {{"found": false, "claims": []}}.
+
+Question: {question}
+
+Passages:
+{passages}
+"""
+
+_JUDGE_PROMPT = """\
+Mark an answer to a question about a book.
+Reply with JSON only, in this shape:
+{{"correct": "yes", "supported": [true, false]}}
+"correct": does the answer agree with the reference pages? "yes", "partly" or "no". An answer
+that says the book does not answer the question is "no" when the reference pages answer it.
+Use null when there are no reference pages.
+"supported": one boolean per claim, in order: does the claim's quote support the claim?
+Judge the quote alone, not what you know. Use [] when there are no claims.
+
+Question: {question}
+
+Reference pages:
+{reference}
+
+Answer:
+{answer}
+"""
+
+
+@dataclass(frozen=True)
+class Marks:
+    correct: str | None  # "yes", "partly" or "no"; None when there was no reference
+    supported: tuple[bool, ...]  # one per claim
+
+
+def answer_prompt(question: str, passages: Sequence[str]) -> str:
+    numbered = "\n\n".join(f"[{number}] {text}" for number, text in enumerate(passages, 1))
+    return _ANSWER_PROMPT.format(question=question, passages=numbered or "(none)")
+
+
+def judge_prompt(question: str, reference: str, answer: Answer) -> str:
+    claims = "\n".join(
+        f"Claim {number}: {claim.text}\nQuote {number}: {claim.quote}"
+        for number, claim in enumerate(answer.claims, 1)
+    )
+    return _JUDGE_PROMPT.format(
+        question=question,
+        reference=reference or "(no reference pages)",
+        answer=claims if answer.found else "The book does not answer this question.",
+    )
+
+
+def parse_marks(raw: str, claims: int) -> Marks | None:
+    """The marks in a judge's reply, or None when it is unreadable."""
+    data = load_reply(raw)
+    if not isinstance(data, dict) or "correct" not in data:
+        return None
+    correct, supported = data["correct"], data.get("supported")
+    if correct is not None and correct not in _CORRECT:
+        return None
+    if not isinstance(supported, list) or len(supported) != claims:
+        return None
+    if not all(isinstance(mark, bool) for mark in supported):
+        return None
+    return Marks(correct, tuple(supported))

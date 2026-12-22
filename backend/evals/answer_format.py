@@ -29,14 +29,19 @@ class Answer:
     claims: tuple[Claim, ...]
 
 
-def parse_answer(raw: str) -> Answer | None:
-    """The answer in a model's reply, or None when the reply is not in the agreed shape."""
+def load_reply(raw: str) -> Any:
+    """The JSON in a model's reply, fenced or bare, or None when it is not JSON."""
     text = raw.strip()
     fenced = _FENCE.match(text)
     try:
-        data = json.loads(fenced.group(1) if fenced else text)
+        return json.loads(fenced.group(1) if fenced else text)
     except (ValueError, RecursionError):
         return None
+
+
+def parse_answer(raw: str) -> Answer | None:
+    """The answer in a model's reply, or None when the reply is not in the agreed shape."""
+    data = load_reply(raw)
     if not isinstance(data, dict) or not isinstance(data.get("found"), bool):
         return None
     items = data.get("claims", [])
