@@ -1,4 +1,11 @@
-# managed by boilerplate sha256=54cf682dea65fcf7802758a708e32b0e0ecaa53756e37c3b7fab0768f72f2f6e
+# managed by boilerplate sha256=e47896859c6243b4f7f776a5a39fb84b6ceb1355c99be2f0fcbd10a55c7c0505
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+
+
 # --- boilerplate.guards.suppressions ---
 """The no-new-suppressions pre-commit hook (spec 1.5).
 
@@ -7,11 +14,6 @@ line also says `baseline` or `reason:`. Stdlib only: `render` bundles it into
 `.boilerplate/hooks/no_new_suppressions.py` in the target repo.
 """
 
-from __future__ import annotations
-
-import re
-import subprocess
-import sys
 
 TOKENS = (
     "noqa",

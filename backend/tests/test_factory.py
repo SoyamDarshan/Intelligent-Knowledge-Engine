@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.core.settings import settings
 from app.services.llm import get_llm_provider_legacy, get_llm_response
 from app.services.llm_providers.shared import list_provider_catalog
 
@@ -55,7 +56,7 @@ class TestProviderCatalog:
 
     def test_default_model_is_ollama_default(self):
         catalog = list_provider_catalog()
-        assert catalog["default_model"] == "llama3.2:3b"
+        assert catalog["default_model"] == settings.llm.default_model
 
     def test_default_provider_is_ollama(self):
         catalog = list_provider_catalog()
@@ -127,3 +128,44 @@ class TestLLMIntegration:
             catalog = list_provider_catalog()
             for provider in catalog["providers"]:
                 assert provider["available"] is True
+
+
+class TestChatModelSettings:
+    """The chat uses DEFAULT_MODEL and OLLAMA_BASE_URL, so it answers without other setup."""
+
+    @staticmethod
+    async def _call(monkeypatch, provider, model=None):
+        seen = {}
+
+        async def fake_stream():
+            return
+            yield
+
+        async def fake_acompletion(**kwargs):
+            seen.update(kwargs)
+            return fake_stream()
+
+        monkeypatch.setattr("app.services.llm.acompletion", fake_acompletion)
+        async for _ in get_llm_response("hi", [], provider, model):
+            pass
+        return seen
+
+    @pytest.mark.asyncio
+    async def test_ollama_uses_configured_model_and_address(self, monkeypatch):
+        seen = await self._call(monkeypatch, "ollama")
+        assert seen["model"] == f"ollama/{settings.llm.default_model}"
+        assert seen["api_base"] == settings.llm.ollama_base_url
+
+    @pytest.mark.asyncio
+    async def test_a_chosen_model_wins(self, monkeypatch):
+        seen = await self._call(monkeypatch, "ollama", "mistral")
+        assert seen["model"] == "ollama/mistral"
+
+    @pytest.mark.asyncio
+    async def test_cloud_providers_get_no_ollama_address(self, monkeypatch):
+        seen = await self._call(monkeypatch, "gemini")
+        assert "api_base" not in seen
+
+    def test_catalog_default_is_the_configured_model(self):
+        ollama = next(p for p in list_provider_catalog()["providers"] if p["id"] == "ollama")
+        assert ollama["capabilities"]["default_model"] == settings.llm.default_model

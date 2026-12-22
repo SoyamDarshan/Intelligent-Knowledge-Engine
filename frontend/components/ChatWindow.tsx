@@ -20,7 +20,20 @@ function readSources(response: Response): Source[] {
   }
 }
 
+// The model that answers when none is chosen (DEFAULT_MODEL on the backend).
+function useDefaultModel(): string {
+  const [model, setModel] = useState("");
+  useEffect(() => {
+    fetch("http://localhost:8000/api/providers/")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((catalog) => setModel(catalog?.default_model ?? ""))
+      .catch(() => setModel(""));
+  }, []);
+  return model;
+}
+
 export function ChatWindow() {
+  const defaultModel = useDefaultModel();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "agent",
@@ -157,12 +170,12 @@ export function ChatWindow() {
         </div>
 
         <div className="mt-auto pt-6 border-t border-white/5 space-y-4">
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground bg-white/5 p-4 rounded-2xl hover:bg-white/10 hover:shadow-lg transition-all duration-300 group cursor-pointer border border-white/5 hover:border-white/10">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground bg-white/5 p-4 rounded-2xl hover:bg-white/10 hover:shadow-lg transition-all duration-300 group cursor-default border border-white/5 hover:border-white/10">
             <span className="group-hover:text-white transition-colors">
               Active Model
             </span>
             <span className="text-primary group-hover:text-white transition-colors">
-              Llama 3 Local
+              {defaultModel || "backend offline"}
             </span>
           </div>
         </div>

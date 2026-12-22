@@ -1,4 +1,4 @@
-# managed by boilerplate sha256=ed9af32b333594682d42ddfd0e616005a0d1e4d24d82a4f8920893e66becb4eb
+# managed by boilerplate sha256=43ee50452dde953450d1942a2ce4c243e5e4ac0e172cf437f6527f2e8907a12a
 """Run a hook command; handle a missing tool the same way on Windows and Linux.
 
 Usage: warn-if-missing.py [--require] [--hint TEXT] [--cd FOLDER]
@@ -24,6 +24,12 @@ TOOL missing (or TOOL is docker and the daemon is not running):
   - --require, or BOILERPLATE_CI=1 in the environment: print an ERROR with the
     install hint on stderr and exit 1
 TOOL present: run COMMAND and exit with its exit code.
+
+Stall guard (TOOL docker only): a Docker run that prints nothing for
+BOILERPLATE_STALL_MINUTES (default 10) is stopped (its container too) and run
+once more; a second stall ends the hook with exit 1 and names the image. A run
+that is slow but keeps printing is never stopped. The `docker info` probe gives
+up after 30 seconds and counts as a daemon that is not running.
 """
 
 from __future__ import annotations
@@ -32,6 +38,9 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
+import time
+from typing import IO
 
 SKIP_DIRS = {".git", "node_modules", "target", ".venv", "venv", "__pycache__"}
 USAGE = (
@@ -39,6 +48,12 @@ USAGE = (
     "[--skip-unless-file NAMES --skip-message TEXT] [--semgrepignore] "
     "TOOL -- COMMAND..."
 )
+STALL_ENV = "BOILERPLATE_STALL_MINUTES"
+STALL_MINUTES = 10.0
+PROBE_SECONDS = 30
+STALLED = -1
+# `docker run` options that take a value: the image is the first other argument.
+DOCKER_VALUE_OPTIONS = {"-v", "--volume", "-w", "--workdir", "-e", "--env", "--name"}
 IGNORE_FILE = ".semgrepignore"
 FILES_MARKER = "--files"
 # What semgrep ignores when a project has no .semgrepignore.
@@ -85,10 +100,113 @@ def _missing(tool: str) -> str | None:
     if shutil.which(tool) is None:
         return f"{tool} is not installed"
     if tool == "docker":
-        probe = subprocess.run(["docker", "info"], capture_output=True, check=False)
+        try:
+            probe = subprocess.run(
+                ["docker", "info"],
+                capture_output=True,
+                check=False,
+                timeout=PROBE_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            return f"docker did not answer `docker info` within {PROBE_SECONDS}s"
         if probe.returncode != 0:
             return "docker is installed but the daemon is not running"
     return None
+
+
+def stall_minutes() -> float:
+    try:
+        value = float(os.environ.get(STALL_ENV, STALL_MINUTES))
+    except ValueError:
+        return STALL_MINUTES
+    return value if value > 0 else STALL_MINUTES
+
+
+def docker_image(command: list[str]) -> str | None:
+    """The image a `docker run` command starts, without registry and digest."""
+    if len(command) < 2 or command[1] != "run":
+        return None
+    args = iter(command[2:])
+    for arg in args:
+        if arg in DOCKER_VALUE_OPTIONS:
+            next(args, None)
+        elif not arg.startswith("-"):
+            return arg.split("@")[0].split("/")[-1].split(":")[0]
+    return None
+
+
+def _copy(source: IO[bytes], sink: IO[bytes], seen: list[float]) -> None:
+    """Pass a child's output through as it comes and note when it last came."""
+    for chunk in iter(lambda: os.read(source.fileno(), 4096), b""):
+        seen[0] = time.monotonic()
+        sink.write(chunk)
+        sink.flush()
+
+
+def run_watched(command: list[str], cwd: str | None, window: float) -> int:
+    """Run `command`; STALLED when it prints nothing for `window` seconds."""
+    proc = subprocess.Popen(
+        command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+    seen = [time.monotonic()]
+    pipes = [(proc.stdout, sys.stdout.buffer), (proc.stderr, sys.stderr.buffer)]
+    threads = [
+        threading.Thread(target=_copy, args=(src, dst, seen), daemon=True)
+        for src, dst in pipes
+    ]
+    for thread in threads:
+        thread.start()
+    while proc.poll() is None:
+        if time.monotonic() - seen[0] > window:
+            proc.kill()
+            proc.wait()
+            return STALLED
+        time.sleep(0.2)
+    for thread in threads:
+        thread.join(timeout=5)
+    return proc.returncode
+
+
+def _kill_container(name: str) -> None:
+    try:
+        subprocess.run(
+            ["docker", "kill", name],
+            capture_output=True,
+            check=False,
+            timeout=PROBE_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def run_docker(command: list[str], cwd: str | None) -> int:
+    """Run a Docker command under the stall guard: one retry, then a clear error."""
+    image = docker_image(command)
+    label = image or " ".join(command[1:3])
+    minutes = stall_minutes()
+    for attempt in (1, 2):
+        cmd = list(command)
+        name = None
+        if image is not None:
+            name = f"boilerplate-{image}-{os.getpid()}-{attempt}"
+            cmd[2:2] = ["--name", name]
+        code = run_watched(cmd, cwd, minutes * 60)
+        if code != STALLED:
+            return code
+        if name is not None:
+            _kill_container(name)
+        if attempt == 1:
+            print(
+                f"WARNING: {label} printed nothing for {minutes:g} min; "
+                "stopped it, running it once more",
+                file=sys.stderr,
+            )
+    print(
+        f"ERROR: {label} stalled: no output for {minutes:g} min, twice. Check that "
+        f"Docker is responsive (`docker ps`), or raise {STALL_ENV}.",
+        file=sys.stderr,
+    )
+    return 1
 
 
 def _drop_ignored(files: list[str]) -> list[str]:
@@ -103,6 +221,14 @@ def _drop_ignored(files: list[str]) -> list[str]:
     ).stdout
     ignored = set(listed.decode("utf-8", "surrogateescape").split("\0"))
     return [f for f in files if f not in ignored]
+
+
+def _run_tool(tool: str, command: list[str], cwd: str | None) -> int:
+    command = [a.replace("{cwd}", os.getcwd()) for a in command]
+    command[0] = shutil.which(command[0]) or command[0]  # finds .cmd shims
+    if tool == "docker":
+        return run_docker(command, cwd)
+    return subprocess.run(command, check=False, cwd=cwd).returncode
 
 
 def main(argv: list[str]) -> int:
@@ -139,10 +265,7 @@ def main(argv: list[str]) -> int:
     tool = head[0]
     problem = _missing(tool)
     if problem is None:
-        command = [a.replace("{cwd}", os.getcwd()) for a in command]
-        command[0] = shutil.which(command[0]) or command[0]  # finds .cmd shims
-        cwd = folder or None
-        return subprocess.run(command + files, check=False, cwd=cwd).returncode
+        return _run_tool(tool, command + files, folder or None)
     suffix = f" Install: {hint}" if hint else ""
     if require or os.environ.get("BOILERPLATE_CI") == "1":
         print(f"ERROR: {problem}; this hook cannot run.{suffix}", file=sys.stderr)

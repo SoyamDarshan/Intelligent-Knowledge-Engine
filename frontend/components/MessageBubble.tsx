@@ -110,7 +110,10 @@ export function MessageBubble({ role, content, sources }: MessageProps) {
               <li key={source.n}>
                 <span className="font-bold text-primary">[{source.n}]</span>{" "}
                 {source.book}
-                {source.year ? ` (${source.year})` : ""}, {pages(source)}
+                {source.year && !source.book.includes(String(source.year))
+                  ? ` (${source.year})`
+                  : ""}
+                , {pages(source)}
               </li>
             ))}
           </ol>
