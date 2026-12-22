@@ -17,12 +17,18 @@ from evals.answer_files import append_record, read_records, write_report
 from evals.answer_format import parse_answer, quote_found
 from evals.answer_inputs import Case
 from evals.answer_llm import Reply, ask
-from evals.answer_prompts import answer_prompt, judge_prompt, parse_marks
+from evals.answer_prompts import (
+    answer_prompt,
+    answer_schema,
+    judge_prompt,
+    marks_schema,
+    parse_marks,
+)
 from evals.answer_report import review_sheet, summarise, table
 
 PREFIXES = ("ollama/", "openrouter/")  # the only routes ``ask`` can keep book text private on
 
-Ask = Callable[[str, str], Reply]
+Ask = Callable[[str, str, dict[str, Any]], Reply]
 Record = dict[str, Any]
 
 
@@ -50,9 +56,10 @@ def _answered(case: Case, model: str, judge: str, ask: Ask) -> Record:
         "judge_cost": None,
         "answer": "",
         "reference": case.reference,
+        "key": list(case.key),
     }
     try:
-        reply = ask(model, answer_prompt(record["query"], case.shown()))
+        reply = ask(model, answer_prompt(record["query"], case.shown()), answer_schema())
     except Exception as error:  # recorded; the run goes on and a rerun retries it
         record["error"] = _described(error)
         return record
@@ -78,7 +85,8 @@ def _judged(case: Case, saved: Record, judge: str, ask: Ask) -> Record:
     if answer is None:  # not reached: only answers that parsed are marked as found
         return record
     try:
-        marked = ask(judge, judge_prompt(record["query"], case.reference, answer))
+        prompt = judge_prompt(record["query"], case.reference, answer, case.key)
+        marked = ask(judge, prompt, marks_schema(len(answer.claims)))
     except Exception as error:
         # Kept apart from "error", which the report counts against the model under test.
         record["judge_error"] = _described(error)
@@ -126,25 +134,36 @@ def pending(
 
 
 def _run(args: argparse.Namespace, questions: Sequence[dict], path: Path) -> None:
+    """Get every answer first, then every mark, so a local model is loaded once, not per question."""
     pins = dict(args.pin)
 
-    def call(model: str, prompt: str) -> Reply:
-        return ask(model, prompt, pins.get(model))
+    def call(model: str, prompt: str, schema: dict[str, Any]) -> Reply:
+        return ask(model, prompt, schema, pins.get(model))
 
     done = read_records(path)
     saved = {(r["model"], r["query"]): r for r in latest(done)}
     todo = pending(answer_inputs.cases(questions), args.model, done, args.judge)
+    answered = []
     for number, (case, model) in enumerate(todo, 1):
         record = saved.get((model, case.question["query"]))
         if record is None or record["error"]:
             record = _answered(case, model, args.judge, call)
             append_record(path, record)  # before judging: a paid answer is never lost
-        if _unmarked(record, args.judge):
-            record = _judged(case, record, args.judge, call)
-            append_record(path, record)
-        failure = record["error"] or record.get("judge_error") or "ok"
-        sys.stdout.write(f"{number}/{len(todo)} {model} {record['group']}: {failure[:200]}\n")
-        sys.stdout.flush()
+            _progress("answer", number, len(todo), record)
+        answered.append((case, record))
+    unmarked = [(case, r) for case, r in answered if _unmarked(r, args.judge)]
+    for number, (case, record) in enumerate(unmarked, 1):
+        record = _judged(case, record, args.judge, call)
+        append_record(path, record)
+        _progress("mark", number, len(unmarked), record)
+
+
+def _progress(step: str, number: int, total: int, record: Record) -> None:
+    failure = record["error"] or record.get("judge_error") or "ok"
+    sys.stdout.write(
+        f"{step} {number}/{total} {record['model']} {record['group']}: {failure[:200]}\n"
+    )
+    sys.stdout.flush()
 
 
 def _report(args: argparse.Namespace, questions: Sequence[dict], folder: Path) -> None:

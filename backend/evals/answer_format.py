@@ -14,6 +14,10 @@ _FENCE = re.compile(r"\A```(?:json)?[^\S\n]*\n(.*)```\Z", re.DOTALL | re.IGNOREC
 _PLAIN = str.maketrans("\u2018\u2019\u201c\u201d\u00ad\u2010", "''\"\"--")
 _LINE_BREAK_HYPHEN = re.compile(r"-\s*\n\s*")
 _HYPHEN_IN_WORD = re.compile(r"(?<=[^\W\d_])-(?=[^\W\d_])")
+# A book's "[28]" or "[37, 38]", which a model leaves out. "a[0]" is not one: nothing precedes it.
+_REFERENCE_MARK = re.compile(r"\s*(?<![\w\])])\[\d+(?:\s*[,\u2013-]\s*\d+)*\]")
+# A line may end at a long dash, and the text then carries a space the printed page does not.
+_LONG_DASH = re.compile(r"\s*([\u2013\u2014])\s*")
 
 
 @dataclass(frozen=True)
@@ -95,4 +99,7 @@ def _normalise(text: str) -> str:
     # A hyphen at a line end may split a word or belong to a compound, and the text alone
     # cannot tell which, so hyphens inside words are dropped on both sides.
     text = _HYPHEN_IN_WORD.sub("", text)
+    text = _LONG_DASH.sub(r"\1", _REFERENCE_MARK.sub("", text))
+    # A model writes 'these' for "these", to spare itself escaping them in JSON.
+    text = text.replace('"', "'")
     return " ".join(text.split()).casefold()

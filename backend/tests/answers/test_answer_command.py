@@ -53,7 +53,7 @@ def command(monkeypatch, tmp_path):
     """The command with a fake store and fake models; returns the calls made."""
     calls = []
 
-    def ask(model, prompt, provider=None):
+    def ask(model, prompt, schema=None, provider=None):
         calls.append((model, provider))
         return Reply(MARKS if model.endswith("j") else GOOD, 1.0, None)
 
@@ -110,12 +110,12 @@ def test_a_run_stopped_while_judging_keeps_the_paid_answer(command, tmp_path):
 
 def test_a_run_stopped_while_saving_an_answer_asks_it_again(command, tmp_path):
     answers.main(ARGS)
-    stop_before_line(tmp_path, 2)  # the answer to the last question
+    stop_before_line(tmp_path, 5)  # the answer to the last question, before any marks
     command.clear()
 
     answers.main(ARGS)
 
-    assert [model for model, _ in command] == ["ollama/m", "ollama/j"]
+    assert [model for model, _ in command] == ["ollama/m"] + ["ollama/j"] * 4
     assert len(records_in(tmp_path)) == 4
 
 
@@ -129,10 +129,10 @@ def test_a_finished_run_asks_nothing(command):
 def test_a_failed_judge_is_retried_without_asking_the_model(command, monkeypatch, tmp_path):
     working = answers.ask
 
-    def judge_down(model, prompt, provider=None):
+    def judge_down(model, prompt, schema=None, provider=None):
         if model == "ollama/j":
             raise TimeoutError("slow")
-        return working(model, prompt, provider)
+        return working(model, prompt, schema, provider)
 
     monkeypatch.setattr(answers, "ask", judge_down)
     answers.main(ARGS)
