@@ -100,3 +100,20 @@ def test_unclosed_fence_with_many_newlines_is_rejected_quickly():
     start = time.perf_counter()
     assert parse_answer("```json" + "\n" * 3000 + "x") is None
     assert time.perf_counter() - start < 1
+
+
+@pytest.mark.parametrize(
+    "quote, passage",
+    [
+        ("of a service.", "of a service [28]."),
+        ("faults and failures: a fault", "faults and failures [37, 38, 39]:\na fault"),
+        ("correctly\u2014for example", "correctly\u2014\nfor example"),
+        ("mean 'working correctly,' then", "mean \u201cworking correctly,\u201d then"),
+    ],
+)
+def test_quote_survives_reference_marks_dashes_and_quote_style(quote, passage):
+    assert quote_found(Claim("t", 1, quote), [passage])
+
+
+def test_index_in_brackets_is_not_taken_for_a_reference_mark():
+    assert not quote_found(Claim("t", 1, "reads a[1] first"), ["reads a[0] first"])
