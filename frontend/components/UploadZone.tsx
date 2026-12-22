@@ -1,59 +1,25 @@
 import React, { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import {
-  UploadCloud,
-  FileText,
-  CheckCircle,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+import { uploadBook } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
+const MESSAGES = {
+  idle: { title: "Add a book", note: "Drop a PDF or text file" },
+  uploading: { title: "Loading the book...", note: "This can take minutes" },
+  success: { title: "Book added", note: "" },
+  error: { title: "Could not add it", note: "Drop the file again to retry" },
+};
+
 export function UploadZone() {
-  const [status, setStatus] = useState<
-    "idle" | "uploading" | "success" | "error"
-  >("idle");
-  const [fileName, setFileName] = useState("");
+  const [status, setStatus] = useState<keyof typeof MESSAGES>("idle");
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (!file) return;
-
-    setFileName(file.name);
     setStatus("uploading");
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const res = await fetch("http://localhost:8000/api/ingest/", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        setStatus("error");
-        return;
-      }
-      // Loading a whole book can take minutes; the backend runs it as a job.
-      const { job_id } = await res.json();
-      let job = { status: "queued" };
-      while (job.status === "queued" || job.status === "loading") {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        const poll = await fetch(`http://localhost:8000/api/ingest/${job_id}`);
-        if (!poll.ok) break;
-        job = await poll.json();
-      }
-      if (job.status === "done") {
-        setStatus("success");
-        setTimeout(() => setStatus("idle"), 3000);
-      } else {
-        setStatus("error");
-      }
-    } catch (e) {
-      console.error(e);
-      setStatus("error");
-    }
+    const added = await uploadBook(file);
+    setStatus(added ? "success" : "error");
+    if (added) setTimeout(() => setStatus("idle"), 3000);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -65,65 +31,22 @@ export function UploadZone() {
     maxFiles: 1,
   });
 
+  const { title, note } = MESSAGES[status];
   return (
     <div
       {...getRootProps()}
       className={cn(
-        "relative group cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition-all duration-300",
-        "h-40 flex flex-col items-center justify-center text-center p-4",
-        "hover:shadow-[0_0_25px_rgba(168,85,247,0.15)] hover:scale-[1.02]",
+        "flex h-24 shrink-0 cursor-pointer flex-col items-center justify-center",
+        "rounded-lg border-2 border-dashed p-3 text-center transition-colors",
         isDragActive
-          ? "border-primary bg-primary/10 shadow-[inner_0_0_20px_rgba(168,85,247,0.2)]"
-          : "border-white/10 bg-black/20 hover:border-primary/50 hover:bg-black/30",
-        status === "error" && "border-red-500/50 bg-red-500/5",
+          ? "border-accent bg-paper"
+          : "border-line hover:border-accent",
+        status === "error" && "border-danger text-danger",
       )}
     >
       <input {...getInputProps()} />
-
-      {status === "idle" && (
-        <>
-          <div className="p-3 rounded-xl bg-white/5 mb-3 group-hover:bg-primary/20 group-hover:text-white transition-all duration-300">
-            <UploadCloud className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-          </div>
-          <p className="text-sm text-gray-300 font-bold group-hover:text-white transition-colors">
-            Drop Knowledge
-          </p>
-          <p className="text-[10px] uppercase font-bold text-muted-foreground mt-1 tracking-wide group-hover:text-primary/70 transition-colors">
-            PDF / TXT • Max 10MB
-          </p>
-        </>
-      )}
-
-      {status === "uploading" && (
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <span className="text-xs font-bold text-primary animate-pulse tracking-widest uppercase">
-            Ingesting Neurodata...
-          </span>
-        </div>
-      )}
-
-      {status === "success" && (
-        <div className="flex flex-col items-center gap-3">
-          <div className="p-2 bg-emerald-500/20 rounded-full">
-            <CheckCircle className="w-6 h-6 text-emerald-400" />
-          </div>
-          <span className="text-xs font-bold text-emerald-400 tracking-wide uppercase">
-            Ingestion Complete
-          </span>
-        </div>
-      )}
-
-      {status === "error" && (
-        <div className="flex flex-col items-center gap-3">
-          <div className="p-2 bg-red-500/20 rounded-full">
-            <AlertCircle className="w-6 h-6 text-red-400" />
-          </div>
-          <span className="text-xs font-bold text-red-400 tracking-wide uppercase">
-            Ingestion Failed
-          </span>
-        </div>
-      )}
+      <p className="text-sm font-semibold">{title}</p>
+      <p className="mt-1 text-xs text-mute">{note}</p>
     </div>
   );
 }

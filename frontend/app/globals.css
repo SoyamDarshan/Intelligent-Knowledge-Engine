@@ -1,5 +1,16 @@
 @import "tailwindcss";
-@config "../tailwind.config.ts";
+
+/* The "Paper" design: warm paper, dark ink, one rust accent. */
+@theme {
+  --color-paper: #f6f1e7;
+  --color-panel: #fffdf8;
+  --color-ink: #262019;
+  --color-mute: #766b5c;
+  --color-line: #e2d9c8;
+  --color-accent: #8a3b12;
+  --color-danger: #b42318;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
 
 /* Tailwind 4 gives buttons the default cursor; keep the pointer. */
 @layer base {
@@ -7,80 +18,43 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
 
-@layer base {
-  :root {
-    /* Vibrant Midnight Theme */
-    --background: 260 20% 4%;
-    /* Very dark deep violet/black */
-    --foreground: 210 40% 98%;
+  html,
+  body {
+    height: 100%;
+    overflow: hidden; /* each panel scrolls itself */
+  }
 
-    --card: 260 20% 8%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 260 20% 8%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 265 89% 66%;
-    /* Vibrant Purple */
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 260 15% 12%;
-    /* Darker violet/grey mix */
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 260 15% 12%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 265 89% 66%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 260 20% 15%;
-    --input: 260 20% 15%;
-    --ring: 265 89% 66%;
-
-    --radius: 1rem;
+  body {
+    @apply bg-paper text-ink antialiased;
   }
 }
 
-html,
-body {
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  /* Prevent body scroll, handle in components */
+/* Markdown written by the model. */
+.answer-text :is(p, ul, ol, pre) {
+  margin-bottom: 0.75rem;
 }
 
-body {
-  @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
+.answer-text :is(h1, h2, h3) {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
 }
 
-@layer utilities {
-  .glass-panel {
-    @apply bg-black/40 backdrop-blur-xl border border-white/5 shadow-2xl;
-  }
-
-  .glass-button {
-    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:scale-105 active:scale-95;
-  }
+.answer-text ul {
+  list-style: disc;
+  padding-left: 1.25rem;
 }
 
-/* Custom Scrollbar to be sleek */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.answer-text ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-white/10 rounded-full hover:bg-primary/50 transition-colors;
+.answer-text pre {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-paper);
+  padding: 0.75rem;
+  font-size: 0.8rem;
 }
