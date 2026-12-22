@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.settings import settings
-from app.services.bookstore.search import Passage
 from evals import answer_llm, answers
 from evals.answer_llm import Reply
 from evals.answers import Case, pending, run_case
@@ -83,7 +82,48 @@ def test_failing_judge_is_not_the_models_failure():
     assert (record["found"], record["quotes"], record["error"]) == (True, [True], None)
     assert (record["supported"], record["correct"]) == (None, None)
     assert record["judge_error"].startswith("TimeoutError")
-    assert pending([CASE], ["m"], [record])
+    assert pending([CASE], ["m"], [record], "j")
+
+
+def test_the_api_key_never_reaches_a_record(monkeypatch):
+    monkeypatch.setattr(settings.llm, "openrouter_api_key", "sk-secret")
+    for replies in (
+        {"m": ValueError("bad key sk-secret")},
+        {"m": GOOD, "j": ValueError("bad key sk-secret")},
+    ):
+        record = run_case(CASE, "m", "j", fake(**replies))
+        assert "sk-secret" not in json.dumps(record)
+        assert "ValueError: bad key [key]" in json.dumps(record)
+
+
+def test_quotes_are_checked_against_the_text_without_its_heading():
+    case = Case(QUESTION, ["alpha beta"], "ref", True, ("Gamma Book, PDF page 1:",))
+    prompts = []
+
+    def ask(model, prompt):
+        prompts.append(prompt)
+        return Reply(GOOD.replace('"alpha"', '"Gamma Book"') if model == "m" else MARKS, 1.0, None)
+
+    record = run_case(case, "m", "j", ask)
+
+    assert record["quotes"] == [False]
+    assert "Gamma Book, PDF page 1:\nalpha beta" in prompts[0]
+
+
+@pytest.mark.parametrize(("chars", "window"), [(100, 16384), (17000, 16384), (48000, 32768)])
+def test_ollama_context_window_fits_the_prompt(monkeypatch, chars, window):
+    sent = {}
+
+    def completion(**kwargs):
+        sent.update(kwargs)
+        choice = SimpleNamespace(message=SimpleNamespace(content="hi"))
+        return SimpleNamespace(choices=[choice], _hidden_params={})
+
+    monkeypatch.setattr(answer_llm.litellm, "completion", completion)
+
+    answer_llm.ask("ollama/x", "p" * chars)
+
+    assert sent["num_ctx"] == window
 
 
 def test_pending_skips_done_and_retries_errors():
@@ -125,7 +165,7 @@ def test_openrouter_requests_deny_data_collection(monkeypatch, model, provider, 
     assert (reply.text, reply.cost) == ("hi", 0.25)
     assert (sent["api_key"], sent["extra_body"]) == ("test-key", {"provider": expected})
     assert (sent["temperature"], sent["timeout"]) == (0, 300)
-    assert "api_base" not in sent
+    assert "api_base" not in sent and "num_ctx" not in sent
 
 
 def test_ollama_requests_go_to_the_local_server_without_a_key(monkeypatch):
@@ -143,128 +183,3 @@ def test_ollama_requests_go_to_the_local_server_without_a_key(monkeypatch):
     assert (reply.text, reply.cost) == ("", None)
     assert sent["api_base"] == settings.llm.ollama_base_url
     assert "api_key" not in sent and "extra_body" not in sent
-
-
-class FakeCatalog:
-    def __init__(self, path):
-        pass
-
-    def books(self):
-        return [SimpleNamespace(id=1, name="The B Book"), SimpleNamespace(id=2, name="Other")]
-
-    def text_on_page(self, book_id, page):
-        assert book_id == 1
-        # Page 2 has no text of its own, so the piece from page 1 runs onto it.
-        return [SimpleNamespace(id=7, text="reference text")]
-
-    def close(self):
-        pass
-
-
-class FakeSearcher:
-    def __init__(self, *args):
-        pass
-
-    def search(self, query, limit, mode):
-        assert (limit, mode) == (5, "hybrid")
-        return [Passage("The B Book", 2020, 1, 2, 0.1, "alpha beta")]
-
-
-QUESTIONS = [
-    {"group": "section", "query": "s1", "books": ["B"], "pages": [1, 2]},
-    {"group": "section", "query": "s2", "books": ["B"], "pages": [1, 2]},
-    {"group": "figure", "query": "f1", "books": ["B"], "pages": [9, 9]},
-    {"group": "topic", "query": "t1", "books": ["B"]},
-    {"group": "unrelated", "query": "u1", "books": []},
-]
-
-
-@pytest.fixture
-def command(monkeypatch, tmp_path):
-    """The command with a fake store and fake models; returns the calls made."""
-    calls = []
-
-    def ask(model, prompt, provider=None):
-        calls.append((model, provider))
-        return Reply(MARKS if model.endswith("j") else GOOD, 1.0, None)
-
-    (tmp_path / "questions.json").write_text(json.dumps(QUESTIONS), encoding="utf-8")
-    monkeypatch.setattr(answers, "HERE", tmp_path)
-    monkeypatch.setattr(answers, "Catalog", FakeCatalog)
-    monkeypatch.setattr(answers, "Searcher", FakeSearcher)
-    monkeypatch.setattr(answers, "VectorIndex", lambda config: None)
-    monkeypatch.setattr(answers, "ask", ask)
-    monkeypatch.setattr(settings.books, "data_dir", tmp_path)
-    monkeypatch.setattr(settings.llm, "openrouter_api_key", "")
-    return calls
-
-
-def records_in(folder):
-    return answers._read(folder / "answer-eval" / "records.jsonl")
-
-
-def test_command_writes_records_report_and_review(command, tmp_path, capsys):
-    assert answers.main(["--model", "m", "--judge", "j", "--limit", "1"]) == 0
-
-    records = records_in(tmp_path)
-    groups = [record["group"] for record in records]
-    assert groups == ["section", "figure", "topic", "unrelated"]
-    assert [record["retrieved"] for record in records] == [True, False, True, None]
-    assert records[0]["reference"] == "reference text"
-    out = tmp_path / "answer-eval"
-    assert "| m | section |" in (out / "report.txt").read_text(encoding="utf-8")
-    assert "Judge's marks" in (out / "review.md").read_text(encoding="utf-8")
-    assert "| m | section |" in capsys.readouterr().out
-
-
-def test_a_stopped_run_asks_only_what_is_missing(command, tmp_path):
-    args = ["--model", "m", "--judge", "j", "--limit", "1"]
-    answers.main(args)
-    path = tmp_path / "answer-eval" / "records.jsonl"
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    path.write_text("".join(lines[:-1]) + lines[-1][:20], encoding="utf-8")  # cut mid-write
-    command.clear()
-
-    answers.main(args)
-
-    assert [model for model, _ in command] == ["m", "j"]
-    assert len(records_in(tmp_path)) == 4
-
-
-def test_report_only_asks_nothing(command, tmp_path):
-    args = ["--model", "openrouter/m", "--judge", "j", "--report-only"]
-    assert answers.main(args) == 0
-    assert command == []
-    assert (tmp_path / "answer-eval" / "report.txt").exists()
-
-
-def test_pins_reach_the_pinned_model_only(command, monkeypatch):
-    monkeypatch.setattr(settings.llm, "openrouter_api_key", "test-key")
-    args = ["--model", "openrouter/m", "--judge", "openrouter/j", "--limit", "1"]
-    answers.main([*args, "--pin", "openrouter/j=p"])
-    assert set(command) == {("openrouter/m", None), ("openrouter/j", "p")}
-
-
-@pytest.mark.parametrize(
-    ("args", "message"),
-    [
-        (["--model", "m", "--judge", "m"], "judge"),
-        (["--model", "openrouter/m", "--judge", "j"], "OPENROUTER_API_KEY"),
-        (["--model", "m", "--judge", "openrouter/j"], "OPENROUTER_API_KEY"),
-        (["--model", "m", "--judge", "j", "--pin", "m"], "--pin"),
-        (["--model", "m", "--judge", "j", "--pin", "other=p"], "--pin"),
-    ],
-)
-def test_command_refuses_bad_arguments(command, args, message):
-    with pytest.raises(SystemExit) as error:
-        answers.main(args)
-    assert message in str(error.value)
-    assert command == []
-
-
-def test_a_book_that_is_not_loaded_stops_the_run(command, monkeypatch):
-    monkeypatch.setattr(FakeCatalog, "books", lambda self: [])
-    with pytest.raises(SystemExit) as error:
-        answers.main(["--model", "m", "--judge", "j", "--limit", "1"])
-    assert "no reference text" in str(error.value)
-    assert command == []

@@ -11,7 +11,9 @@ REPLY = (
 
 def test_parses_plain_and_fenced_json():
     assert parse_answer(REPLY) == parse_answer(f"```json\n{REPLY}\n```")
-    assert parse_answer(REPLY).claims[0].source == 1
+    answer = parse_answer(REPLY)
+    assert answer is not None
+    assert answer.claims[0].source == 1
 
 
 def test_not_found_needs_no_claims():

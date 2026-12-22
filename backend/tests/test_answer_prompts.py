@@ -42,7 +42,8 @@ def test_fenced_marks_are_read():
 
 
 def test_no_reference_means_no_correct_mark():
-    assert parse_marks('{"correct": null, "supported": [true]}', 1).correct is None
+    marks = parse_marks('{"correct": null, "supported": [true]}', 1)
+    assert marks is not None and marks.correct is None
 
 
 @pytest.mark.parametrize(

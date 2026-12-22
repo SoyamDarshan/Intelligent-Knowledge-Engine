@@ -117,8 +117,8 @@ with the books loaded and Qdrant and Ollama running:
 uv run python -m evals.answers --model ollama/qwen3.5:9b --model openrouter/<id> --judge openrouter/<id> --limit 2
 ```
 
-- `--model` (repeatable) is a model under test; `--judge` marks the answers and must not be one of them. Ids are LiteLLM's, so they start with `ollama/` or `openrouter/`.
+- `--model` (repeatable) is a model under test; `--judge` marks the answers and must not be one of them. Ids are LiteLLM's, and must start with `ollama/` or `openrouter/`.
 - `openrouter/` models need `OPENROUTER_API_KEY` in `.env`. The passages (book text) are sent to them, with `data_collection` set to `deny`; `--pin MODEL=PROVIDER` also fixes the provider. These calls cost money, so try `--limit` (first N questions of each group) before a full run.
 - Records, `report.txt` and `review.md` are written to `BOOKS_DATA_DIR/answer-eval/`. They hold book text: never commit them; only the scores may be committed.
-- A stopped run resumes, and failed model or judge calls are retried; delete `records.jsonl` to start over, which is needed after changing the judge, the prompts, search or the books. `--report-only` rebuilds the report without asking anything.
-- Every run rewrites `review.md`, so copy it before writing your marks in it. Check 20 marks by hand before believing the numbers.
+- A stopped run resumes. Failed calls are retried; an answer already saved is only re-judged, also after changing `--judge`. Delete `records.jsonl` to start over, which is needed after changing the prompts, search or the books. `--report-only` rebuilds the report without asking anything.
+- A `review.md` that differs is never overwritten: the new sheet is `review-2.md`, and so on. Check 20 marks by hand before believing the numbers.
