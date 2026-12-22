@@ -1,0 +1,47 @@
+"""One request to the model under test or the judge, with its time and cost."""
+
+import time
+from dataclasses import dataclass
+from typing import Any, cast
+
+import litellm
+from litellm import ModelResponse
+
+from app.core.settings import settings
+
+_TIMEOUT_SECONDS = 300
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    seconds: float
+    cost: float | None  # US dollars as LiteLLM prices it; None when it has no price
+
+
+def ask(model: str, prompt: str, provider: str | None = None) -> Reply:
+    """Ask once at temperature 0. ``provider`` pins an OpenRouter model to one provider."""
+    extra: dict[str, Any] = {}
+    if model.startswith("ollama/"):
+        extra["api_base"] = settings.llm.ollama_base_url
+    elif model.startswith("openrouter/"):
+        # The passages are book text: only providers that do not keep or train on them.
+        routing: dict[str, Any] = {"data_collection": "deny"}
+        if provider:
+            routing |= {"order": [provider], "allow_fallbacks": False}
+        extra["api_key"] = settings.llm.openrouter_api_key
+        extra["extra_body"] = {"provider": routing}
+    started = time.perf_counter()
+    response = cast(  # not streamed; the declared type also allows a stream
+        ModelResponse,
+        litellm.completion(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0,
+            timeout=_TIMEOUT_SECONDS,
+            **extra,
+        ),
+    )
+    seconds = time.perf_counter() - started
+    text = response.choices[0].message.content or ""
+    return Reply(text, seconds, response._hidden_params.get("response_cost"))
