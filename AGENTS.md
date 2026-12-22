@@ -118,7 +118,11 @@ uv run python -m evals.answers --model ollama/qwen3.5:9b --model openrouter/<id>
 ```
 
 - `--model` (repeatable) is a model under test; `--judge` marks the answers and must not be one of them. Ids are LiteLLM's, and must start with `ollama/` or `openrouter/`.
-- `openrouter/` models need `OPENROUTER_API_KEY` in `.env`. The passages (book text) are sent to them, with `data_collection` set to `deny`; `--pin MODEL=PROVIDER` also fixes the provider. These calls cost money, so try `--limit` (first N questions of each group) before a full run.
+- `openrouter/` models need `OPENROUTER_API_KEY` in `backend/.env` of the checkout you run from (a git worktree has its own). The passages (book text) are sent to them, with `data_collection` set to `deny`; `--pin MODEL=PROVIDER` also fixes the provider. These calls cost money, so try `--limit` (first N questions of each group) before a full run.
 - Records, `report.txt` and `review.md` are written to `BOOKS_DATA_DIR/answer-eval/`. They hold book text: never commit them; only the scores may be committed.
 - A stopped run resumes. Failed calls are retried; an answer already saved is only re-judged, also after changing `--judge`. Delete `records.jsonl` to start over, which is needed after changing the prompts, search or the books. `--report-only` rebuilds the report without asking anything.
 - A `review.md` that differs is never overwritten: the new sheet is `review-2.md`, and so on. Check 20 marks by hand before believing the numbers.
+- Ollama cloud models (a tag ending in `cloud`) are refused: they would send the book text off the machine.
+- `trusted` is the share of answers marked correct with every quote found and every claim supported; failed and unjudged answers count against it. `cost` is the tested model's, `judge_cost` the judge's.
+- Only 85 questions have reference pages, a small sample: a measured 95% still means roughly 88-98%.
+- Changing `--judge` pays for judging every saved answer again. A judge reply that cannot be read is left unjudged and is not retried.

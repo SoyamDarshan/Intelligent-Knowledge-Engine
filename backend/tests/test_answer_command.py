@@ -205,6 +205,8 @@ def test_pins_reach_the_pinned_model_only(command, monkeypatch):
         (["--model", "ollama/m", "--judge", "openrouter/j"], "OPENROUTER_API_KEY"),
         (["--model", "gpt-4o", "--judge", "ollama/j"], "ollama/ or openrouter/"),
         (["--model", "ollama/m", "--judge", "anthropic/claude"], "ollama/ or openrouter/"),
+        (["--model", "ollama/gpt-oss:120b-cloud", "--judge", "ollama/j"], "cloud"),
+        (["--model", "ollama/m", "--judge", "ollama/kimi:Cloud"], "cloud"),
         (["--model", "ollama/m", "--judge", "ollama/j", "--pin", "ollama/m"], "--pin"),
         (["--model", "ollama/m", "--judge", "ollama/j", "--pin", "other=p"], "--pin"),
     ],

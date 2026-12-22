@@ -47,6 +47,7 @@ def _answered(case: Case, model: str, judge: str, ask: Ask) -> Record:
         "error": None,
         "seconds": 0.0,
         "cost": None,
+        "judge_cost": None,
         "answer": "",
         "reference": case.reference,
     }
@@ -71,7 +72,7 @@ def _answered(case: Case, model: str, judge: str, ask: Ask) -> Record:
 
 def _judged(case: Case, saved: Record, judge: str, ask: Ask) -> Record:
     """A copy of an answered record with this judge's marks."""
-    record = {**saved, "judge": None, "supported": None, "correct": None}
+    record = {**saved, "judge": None, "supported": None, "correct": None, "judge_cost": None}
     record.pop("judge_error", None)
     answer = parse_answer(record["answer"])
     if answer is None:  # not reached: only answers that parsed are marked as found
@@ -82,7 +83,7 @@ def _judged(case: Case, saved: Record, judge: str, ask: Ask) -> Record:
         # Kept apart from "error", which the report counts against the model under test.
         record["judge_error"] = _described(error)
         return record
-    record["judge"] = judge
+    record.update(judge=judge, judge_cost=marked.cost)
     marks = parse_marks(marked.text, len(answer.claims))
     if marks is not None:
         record["supported"] = list(marks.supported)
@@ -151,7 +152,9 @@ def _report(args: argparse.Namespace, questions: Sequence[dict], folder: Path) -
     queries = {question["query"] for question in questions}
     records = [
         # Another judge's marks are not mixed in: they count as not judged.
-        {**r, "supported": None, "correct": None} if _unmarked(r, args.judge) else r
+        {**r, "supported": None, "correct": None, "judge_cost": None}
+        if _unmarked(r, args.judge)
+        else r
         for r in latest(read_records(folder / "records.jsonl"))
         if r["model"] in args.model and r["query"] in queries
     ]
@@ -179,6 +182,10 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     for name in (*args.model, args.judge):
         if not name.startswith(PREFIXES):
             sys.exit(f"{name}: a model id must start with ollama/ or openrouter/")
+        # Ollama runs a cloud tag on its own servers, without the privacy setting.
+        tag = name.rpartition(":")[2].lower()
+        if name.startswith("ollama/") and ":" in name and tag.endswith("cloud"):
+            sys.exit(f"{name}: an Ollama cloud model would send book text off this machine")
     if args.judge in args.model:
         sys.exit("the judge must not be one of the tested models")
     for model, _ in args.pin:

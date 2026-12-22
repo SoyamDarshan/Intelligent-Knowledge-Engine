@@ -91,3 +91,10 @@ def test_judge_shape_does_not_suggest_a_mark():
     text = judge_prompt("Why?", "page text", _ANSWER)
     assert '"correct": "yes" | "partly" | "no" | null' in text
     assert '"correct": "yes",' not in text and "[true, false]" not in text
+
+
+def test_judge_prompt_marks_from_the_reference_alone():
+    text = " ".join(judge_prompt("Why?", "page text", _ANSWER).split())
+    assert "Do not use your own knowledge" in text
+    assert "do not contain enough to tell" in text
+    assert '"partly": incomplete, or only partly confirmed' in text

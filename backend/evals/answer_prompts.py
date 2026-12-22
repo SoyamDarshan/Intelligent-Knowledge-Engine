@@ -43,9 +43,12 @@ Answer:
 
 Reply with JSON only, in this shape:
 {{"correct": "yes" | "partly" | "no" | null, "supported": [one boolean per claim]}}
-"correct": does the answer agree with the reference pages? "yes", "partly" or "no". An answer
-that says the book does not answer the question is "no" when the reference pages answer it.
-Use null when there are no reference pages.
+"correct": judge from the reference pages alone. Do not use your own knowledge.
+- "yes": the answer answers the question and the reference pages confirm it.
+- "partly": incomplete, or only partly confirmed by the reference pages.
+- "no": wrong, or does not answer the question. An answer that says the book does not answer
+  the question is "no" when the reference pages answer it.
+- null: the reference pages do not contain enough to tell, or there are none.
 "supported": one boolean per claim, in order: does the claim's quote support the claim?
 Judge the quote alone, not what you know. Use [] when there are no claims.
 """
@@ -53,7 +56,7 @@ Judge the quote alone, not what you know. Use [] when there are no claims.
 
 @dataclass(frozen=True)
 class Marks:
-    correct: str | None  # "yes", "partly" or "no"; None when there was no reference
+    correct: str | None  # "yes", "partly" or "no"; None when the reference could not tell
     supported: tuple[bool, ...]  # one per claim
 
 

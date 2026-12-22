@@ -34,6 +34,7 @@ def test_good_answer_is_judged():
     record = run_case(CASE, "m", "j", fake(m=GOOD, j=MARKS))
     assert (record["correct"], record["quotes"], record["error"]) == ("yes", [True], None)
     assert record["supported"] == [True]
+    assert record["judge_cost"] == 9.0
 
 
 def test_record_holds_the_model_call_and_reference():

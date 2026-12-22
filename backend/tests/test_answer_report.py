@@ -179,3 +179,38 @@ def test_table_header_shows_every_metric():
     summary = summarise([rec()])
     header = table(summary).splitlines()[0]
     assert header.strip("| ").split(" | ") == ["model", "group", *summary["m"]["section"]]
+
+
+def test_trusted_needs_a_yes_with_every_quote_found_and_supported():
+    records = [
+        rec(),
+        rec(correct="partly"),
+        rec(quotes=[True, False], supported=[True, True]),
+        rec(quotes=[True, True], supported=[True, False]),
+        rec(correct="yes", supported=None),
+        rec(correct=None, supported=None),
+        rec(error="timeout"),
+        rec(found=False, correct="no", quotes=[], supported=None),
+    ]
+    assert summarise(records)["m"]["section"]["trusted"] == 1 / 8
+
+
+def test_trusted_is_only_scored_where_there_are_reference_pages():
+    summary = summarise([rec(group="figure"), rec(group="topic", correct=None)])["m"]
+    assert (summary["figure"]["trusted"], summary["topic"]["trusted"]) == (1.0, None)
+
+
+def test_seconds_leave_out_records_that_failed_to_answer():
+    records = [rec(), rec(error="timeout", seconds=0.0)]
+    assert summarise(records)["m"]["section"]["seconds"] == 2.0
+
+
+def test_the_judges_cost_has_its_own_column():
+    records = [rec(cost=0.5, judge_cost=0.25), rec(judge_cost=None), rec()]
+    group = summarise(records)["m"]["section"]
+    assert (group["cost"], group["judge_cost"]) == (0.5, 0.25)
+
+
+def test_review_sheet_leaves_out_refusals():
+    refusal = rec(query="refused", found=False, correct="no", quotes=[], supported=None)
+    assert "refused" not in review_sheet([rec(), refusal])
