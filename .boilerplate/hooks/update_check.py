@@ -1,4 +1,18 @@
-# managed by boilerplate sha256=024546f9d3f1c57820de6e8c155d171f5600cdf3393c5b5e28245812daf6cec8
+# managed by boilerplate sha256=955529d97ac6bcd79809f93f982c258ccce7fa914756ccdd9792fcb2c6989c31
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from collections.abc import Callable
+from pathlib import Path
+
+
 # --- boilerplate.update_check.registry ---
 """The list of projects that use boilerplate, kept in the user's own folder.
 
@@ -6,13 +20,6 @@ Stdlib only: it is bundled into the update hook, so each commit in a project
 keeps that project on the list.
 """
 
-from __future__ import annotations
-
-import json
-import os
-import subprocess
-import tempfile
-from pathlib import Path
 
 TEMP_DIR = tempfile.gettempdir()  # clones and copies in here are not projects
 
@@ -93,18 +100,6 @@ nothing in the repo; `boilerplate update` does the update.
 """
 
 
-import json
-import os
-import re
-import subprocess
-import sys
-import tempfile
-import time
-import tomllib
-from collections.abc import Callable
-from pathlib import Path
-
-
 REPO_URL = "https://github.com/SoyamDarshan/boilerplate"
 CONFIG = "boilerplate.toml"
 BRANCH = "boilerplate/bootstrap"
@@ -127,7 +122,8 @@ def _numbers(version: str) -> tuple[int, ...]:
 
 def newest_tag(ls_remote: str) -> str | None:
     """The highest `vX.Y.Z` in `git ls-remote --tags` output."""
-    return max(_TAG.findall(ls_remote), key=_numbers, default=None)
+    tags: list[str] = _TAG.findall(ls_remote)
+    return max(tags, key=_numbers) if tags else None
 
 
 def fetch_latest() -> str | None:
