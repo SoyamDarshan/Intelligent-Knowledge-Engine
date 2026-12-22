@@ -129,7 +129,7 @@ def test_a_finished_run_asks_nothing(command):
 def test_a_failed_judge_is_retried_without_asking_the_model(command, monkeypatch, tmp_path):
     working = answers.ask
 
-    def judge_down(model, prompt, schema=None, provider=None):
+    def judge_down(model, prompt, schema, provider=None):
         if model == "ollama/j":
             raise TimeoutError("slow")
         return working(model, prompt, schema, provider)
