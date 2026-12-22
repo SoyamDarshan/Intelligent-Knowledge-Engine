@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-_FENCE = re.compile(r"\A```(?:json)?\s*\n(.*?)\n?\s*```\Z", re.DOTALL | re.IGNORECASE)
+# No two neighbouring parts can match the same characters, so a reply that never closes the fence
+# is still rejected in linear time.
+_FENCE = re.compile(r"\A```(?:json)?[^\S\n]*\n(.*)```\Z", re.DOTALL | re.IGNORECASE)
 # Curly quotes, plus the two hyphens PDF text carries that are not "-": U+00AD and U+2010.
 _PLAIN = str.maketrans("\u2018\u2019\u201c\u201d\u00ad\u2010", "''\"\"--")
 _LINE_BREAK_HYPHEN = re.compile(r"-\s*\n\s*")
@@ -40,10 +42,12 @@ def parse_answer(raw: str) -> Answer | None:
     items = data.get("claims", [])
     if not isinstance(items, list):
         return None
+    if not data["found"]:
+        return Answer(False, ())
     claims = tuple(claim for claim in map(_claim, items) if claim is not None)
-    if len(claims) != len(items) or (data["found"] and not claims):
+    if len(claims) != len(items) or not claims:
         return None
-    return Answer(data["found"], claims)
+    return Answer(True, claims)
 
 
 def _claim(item: Any) -> Claim | None:
@@ -61,7 +65,23 @@ def quote_found(claim: Claim, passages: Sequence[str]) -> bool:
     if not 1 <= claim.source <= len(passages):
         return False
     quote = _normalise(claim.quote)
-    return bool(quote) and quote in _normalise(passages[claim.source - 1])
+    return bool(quote) and _holds(_normalise(passages[claim.source - 1]), quote)
+
+
+def _holds(passage: str, quote: str) -> bool:
+    """Whether the quote is in the passage without cutting a word or a number in two."""
+    pattern = re.escape(quote)
+    # Only an edge that is itself a word character can cut into one.
+    if re.match(r"\w", quote[0]):
+        pattern = r"(?<!\w)" + pattern
+    if re.match(r"\w", quote[-1]):
+        pattern += r"(?!\w)"
+    # "." and "," between digits belong to the number.
+    if quote[0].isdecimal():
+        pattern = r"(?<!\d[.,])" + pattern
+    if quote[-1].isdecimal():
+        pattern += r"(?![.,]\d)"
+    return re.search(pattern, passage) is not None
 
 
 def _normalise(text: str) -> str:

@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from evals.answer_format import Answer, Claim, parse_answer, quote_found
@@ -59,3 +61,40 @@ def test_quote_survives_ligatures_and_curly_quotes():
 @pytest.mark.parametrize("source, quote", [(0, "abc"), (2, "abc"), (1, "xyz"), (1, "  ")])
 def test_bad_source_or_quote_is_not_found(source, quote):
     assert not quote_found(Claim("t", source, quote), ["abc"])
+
+
+@pytest.mark.parametrize(
+    "quote, passage",
+    [
+        ("consistent reads", "inconsistent reads"),
+        ("safe", "unsafe"),
+        ("latency is 5", "latency is 50 ms"),
+        ("latency is 5", "latency is 5.5 ms"),
+        ("5 ms", "latency is 0.5 ms"),
+    ],
+)
+def test_quote_cut_from_a_longer_word_or_number_is_not_found(quote, passage):
+    assert not quote_found(Claim("t", 1, quote), [passage])
+
+
+@pytest.mark.parametrize(
+    "quote, passage",
+    [
+        ("safe", "unsafe, but this is safe."),
+        ("latency is 5", "latency is 5. Then"),
+        ("(safe)", "un(safe)ty"),
+    ],
+)
+def test_quote_on_word_edges_is_found(quote, passage):
+    assert quote_found(Claim("t", 1, quote), [passage])
+
+
+def test_not_found_drops_any_claims():
+    raw = '{"found": false, "claims": [{"text": "t", "source": 1, "quote": "q"}, "junk"]}'
+    assert parse_answer(raw) == Answer(False, ())
+
+
+def test_unclosed_fence_with_many_newlines_is_rejected_quickly():
+    start = time.perf_counter()
+    assert parse_answer("```json" + "\n" * 3000 + "x") is None
+    assert time.perf_counter() - start < 1
