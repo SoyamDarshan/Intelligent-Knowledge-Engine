@@ -50,7 +50,7 @@ export function MessageBubble({ role, content, sources }: MessageProps) {
 
       <div
         className={cn(
-          "relative max-w-[85%] lg:max-w-[70%] rounded-3xl px-8 py-6 text-[15px] leading-7 shadow-sm transition-all duration-300",
+          "relative max-w-[85%] lg:max-w-[70%] rounded-3xl px-8 py-6 text-[15px] leading-7 shadow-xs transition-all duration-300",
           isAgent
             ? "bg-[#1a1a2e] border border-white/5 text-gray-100 group-hover:shadow-2xl group-hover:border-white/10 group-hover:bg-[#1f1f35]"
             : "bg-gradient-to-br from-primary to-purple-700 text-white shadow-xl shadow-primary/20 group-hover:scale-[1.01] group-hover:shadow-primary/40 font-medium",
@@ -60,7 +60,7 @@ export function MessageBubble({ role, content, sources }: MessageProps) {
           components={{
             p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
             strong: ({ children }) => (
-              <strong className="font-bold text-white shadow-black drop-shadow-sm">
+              <strong className="font-bold text-white shadow-black drop-shadow-xs">
                 {children}
               </strong>
             ),
@@ -90,7 +90,7 @@ export function MessageBubble({ role, content, sources }: MessageProps) {
               </code>
             ),
             pre: ({ children }) => (
-              <pre className="bg-black/50 rounded-xl p-4 overflow-x-auto my-4 border border-white/10 shadow-inner text-sm">
+              <pre className="bg-black/50 rounded-xl p-4 overflow-x-auto my-4 border border-white/10 inset-shadow-sm text-sm">
                 {children}
               </pre>
             ),

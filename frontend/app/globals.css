@@ -1,6 +1,13 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+
+/* Tailwind 4 gives buttons the default cursor; keep the pointer. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer base {
   :root {
@@ -60,7 +67,7 @@ body {
   }
 
   .glass-button {
-    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(168, 85, 247, 0.3)] hover:scale-105 active:scale-95;
+    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:scale-105 active:scale-95;
   }
 }
 
