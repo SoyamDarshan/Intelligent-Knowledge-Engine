@@ -7,6 +7,8 @@ Used by factory, UI, and provider implementations.
 from dataclasses import dataclass, field
 from enum import Enum
 
+from app.core.settings import settings
+
 
 class ModelType(Enum):
     """Types of models a provider can serve."""
@@ -75,7 +77,7 @@ OLLAMA_CAPABILITIES = ProviderCapabilities(
     supports_function_calling=False,
     supports_vision=False,
     max_context_window=8192,
-    default_model="llama3.2:3b",
+    default_model=settings.llm.default_model,  # DEFAULT_MODEL
 )
 
 OPENAI_CAPABILITIES = ProviderCapabilities(

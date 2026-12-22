@@ -141,7 +141,8 @@ def context_prompt(question: str, passages: list[Passage]) -> str:
             if found.page == found.page_end
             else f"PDF pages {found.page}-{found.page_end}"
         )
-        year = f" ({found.year})" if found.year else ""
+        # Some names already carry the year, as in "... 2nd Edition (2026)".
+        year = f" ({found.year})" if found.year and str(found.year) not in found.book else ""
         blocks.append(f"[{number}] {found.book}{year}, {pages}:\n{found.text}")
     return (
         "Passages from the user's books:\n\n"

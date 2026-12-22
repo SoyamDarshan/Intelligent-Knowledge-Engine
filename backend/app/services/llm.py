@@ -5,11 +5,12 @@ from typing import cast
 
 from litellm import CustomStreamWrapper, acompletion
 
+from app.core.settings import settings
 from app.services.llm_providers.shared import list_provider_catalog
 
 # Map our provider IDs to LiteLLM model string format
 PROVIDER_TO_LITELLM = {
-    "ollama": lambda m: f"ollama/{m or 'llama3.2:3b'}",
+    "ollama": lambda m: f"ollama/{m or settings.llm.default_model}",
     "openai": lambda m: f"openai/{m or 'gpt-4o-mini'}",
     "anthropic": lambda m: f"anthropic/{m or 'claude-3-5-sonnet-20241022'}",
     "gemini": lambda m: f"gemini/{m or 'gemini-1.5-flash'}",
@@ -38,10 +39,13 @@ async def get_llm_response(
     # Build messages from history + current prompt
     messages = [*history, {"role": "user", "content": prompt}]
 
+    # Ollama runs where OLLAMA_BASE_URL says (the host, also when the backend is in Docker).
+    extra = {"api_base": settings.llm.ollama_base_url} if provider == "ollama" else {}
     response = await acompletion(
         model=litellm_model,
         messages=messages,
         stream=True,
+        **extra,
         # LiteLLM provides built-in:
         # - Retries (3x exponential backoff default)
         # - Cost tracking (response._hidden_params["response_cost"])

@@ -110,3 +110,9 @@ def test_sources_match_the_numbers_in_the_prompt():
     assert sources(found) == [
         {"n": 1, "book": "Limits", "year": 2017, "page": 4, "page_end": 5, "figure_page": 5}
     ]
+
+
+def test_a_year_already_in_the_book_name_is_not_repeated():
+    prompt = context_prompt("q", [passage("Patterns (2017)", 3, 3, "text")])
+
+    assert "[1] Patterns (2017), PDF page 3:" in prompt

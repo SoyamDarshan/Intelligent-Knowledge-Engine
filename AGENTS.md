@@ -54,8 +54,8 @@ All configuration lives in `backend/app/core/settings/`, one module per concern,
 
 | Group | Variables |
 |---|---|
-| app | `PROJECT_NAME`, `REDIS_URL` |
-| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (chat only; `DEFAULT_MODEL` and `OLLAMA_BASE_URL` are not read yet, `app/services/llm.py` has its own defaults) |
+| app | `PROJECT_NAME`, `REDIS_URL` (nothing reads `REDIS_URL` since the old pipeline went) |
+| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (chat only; `DEFAULT_MODEL` is the Ollama model, default `qwen3.5:9b`; `OLLAMA_BASE_URL` defaults to the Ollama on the same machine) |
 | book store | `BOOKS_QDRANT_URL`, `BOOKS_OLLAMA_URL`, `BOOKS_COLLECTION`, `BOOKS_DATA_DIR`, `BOOKS_EMBEDDING_MODEL`, `BOOKS_EMBEDDING_DIMENSION`, `BOOKS_PIECE_CHARS`, `BOOKS_SECTION_CHARS`, `BOOKS_RESULT_CHARS`, `BOOKS_MIN_SIMILARITY`, `BOOKS_BATCH_SIZE` |
 
 - To add a setting: add a field to the right module (or a new module and a field on `Settings` in `__init__.py`), give it a default that keeps current behaviour, add validation limits, add the variable to the table above, and add tests in `backend/tests/settings/`.

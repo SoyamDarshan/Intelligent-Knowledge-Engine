@@ -1,25 +1,20 @@
-version: '3.8'
-
 services:
-  # Python Backend (FastAPI + Celery/BackgroundTasks)
+  # Python Backend (FastAPI)
   backend:
     build: ./backend
     ports:
       - "8000:8000"
     environment:
       # The same book store the command line uses: same Qdrant collection, same folder,
-      # same Ollama (the host's, where embeddinggemma is pulled).
+      # same Ollama (the host's, where embeddinggemma and the chat model are pulled).
       - BOOKS_QDRANT_URL=http://qdrant:6333
       - BOOKS_OLLAMA_URL=http://host.docker.internal:11434
       - BOOKS_DATA_DIR=/data/ike
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - REDIS_URL=redis://redis:6379/0
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       - qdrant
-      - redis
-      - ollama
     volumes:
       - ./backend:/app
       - ${IKE_DATA_DIR:-~/.ike}:/data/ike
@@ -49,38 +44,6 @@ services:
       - qdrant_data:/qdrant/storage
       - qdrant_snapshots:/qdrant/snapshots
 
-  # Task Queue Broker
-  redis:
-    image: redis:alpine
-    # No privilege gain inside the container; the root filesystem is read-only and
-    # writes go to the volumes and a /tmp in memory.
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-
-  # Local LLM Server
-  ollama:
-    image: ollama/ollama
-    # No privilege gain inside the container; the root filesystem is read-only and
-    # writes go to the volumes and a /tmp in memory.
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_data:/root/.ollama
-
 volumes:
   qdrant_data:
   qdrant_snapshots:
-  redis_data:
-  ollama_data:
