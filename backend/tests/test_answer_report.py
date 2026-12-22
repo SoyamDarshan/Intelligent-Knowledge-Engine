@@ -173,3 +173,9 @@ def test_review_sheet_indents_the_error():
     sheet = review_sheet([rec(error="bad\n## reply")])
     assert "    bad\n    ## reply" in sheet
     assert [line for line in sheet.splitlines() if line.startswith("## ")] == ["## 1 — m — section"]
+
+
+def test_table_header_shows_every_metric():
+    summary = summarise([rec()])
+    header = table(summary).splitlines()[0]
+    assert header.strip("| ").split(" | ") == ["model", "group", *summary["m"]["section"]]

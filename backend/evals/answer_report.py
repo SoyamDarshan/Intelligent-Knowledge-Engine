@@ -18,6 +18,7 @@ _COLUMNS = {
     "quotes_found": ".2f",
     "refused": ".2f",
     "failed": ".2f",
+    "judged": ".2f",
     "unjudged": ".2f",
     "seconds": ".1f",
     "cost": ".5f",
