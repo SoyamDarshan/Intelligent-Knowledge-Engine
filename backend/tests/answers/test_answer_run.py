@@ -21,7 +21,7 @@ REFUSAL = '{"found": false, "claims": []}'
 def fake(**replies):
     """An `ask` that answers by model name; an unlisted model fails the test."""
 
-    def ask(model, prompt):
+    def ask(model, prompt, schema=None):
         reply = replies[model]
         if isinstance(reply, Exception):
             raise reply
@@ -101,7 +101,7 @@ def test_quotes_are_checked_against_the_text_without_its_heading():
     case = Case(QUESTION, ["alpha beta"], "ref", True, ("Gamma Book, PDF page 1:",))
     prompts = []
 
-    def ask(model, prompt):
+    def ask(model, prompt, schema=None):
         prompts.append(prompt)
         return Reply(GOOD.replace('"alpha"', '"Gamma Book"') if model == "m" else MARKS, 1.0, None)
 
@@ -122,7 +122,7 @@ def test_ollama_context_window_fits_the_prompt(monkeypatch, chars, window):
 
     monkeypatch.setattr(answer_llm.litellm, "completion", completion)
 
-    answer_llm.ask("ollama/x", "p" * chars)
+    answer_llm.ask("ollama/x", "p" * chars, {})
 
     assert sent["num_ctx"] == window
 
@@ -161,11 +161,11 @@ def test_openrouter_requests_deny_data_collection(monkeypatch, model, provider, 
     monkeypatch.setattr(answer_llm.litellm, "completion", completion)
     monkeypatch.setattr(settings.llm, "openrouter_api_key", "test-key")
 
-    reply = answer_llm.ask(model, "prompt", provider)
+    reply = answer_llm.ask(model, "prompt", {}, provider)
 
     assert (reply.text, reply.cost) == ("hi", 0.25)
     assert (sent["api_key"], sent["extra_body"]) == ("test-key", {"provider": expected})
-    assert (sent["temperature"], sent["timeout"]) == (0, 300)
+    assert (sent["temperature"], sent["timeout"]) == (0, 900)
     assert "api_base" not in sent and "num_ctx" not in sent
 
 
@@ -179,7 +179,8 @@ def test_ollama_requests_go_to_the_local_server_without_a_key(monkeypatch):
 
     monkeypatch.setattr(answer_llm.litellm, "completion", completion)
 
-    reply = answer_llm.ask("ollama/x", "prompt")
+    reply = answer_llm.ask("ollama/x", "prompt", {})
+    assert sent["think"] is False
 
     assert (reply.text, reply.cost) == ("", None)
     assert sent["api_base"] == settings.llm.ollama_base_url

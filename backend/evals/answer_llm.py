@@ -9,7 +9,7 @@ from litellm import ModelResponse
 
 from app.core.settings import settings
 
-_TIMEOUT_SECONDS = 300
+_TIMEOUT_SECONDS = 900  # a local model that spills into system memory is slow, not broken
 # Ollama cuts a prompt that does not fit its context window without saying so. The window is sized
 # from the prompt, counting a token per 3 characters (English runs nearer 4) and leaving room for
 # the reply. It starts high enough for any answering prompt, so the model is not reloaded between
@@ -26,12 +26,22 @@ class Reply:
     cost: float | None  # US dollars as LiteLLM prices it; None when it has no price
 
 
-def ask(model: str, prompt: str, provider: str | None = None) -> Reply:
-    """Ask once at temperature 0. ``provider`` pins an OpenRouter model to one provider."""
-    extra: dict[str, Any] = {}
+def ask(model: str, prompt: str, schema: dict[str, Any], provider: str | None = None) -> Reply:
+    """Ask once at temperature 0, for a reply in ``schema``.
+
+    ``provider`` pins an OpenRouter model to one provider.
+    """
+    extra: dict[str, Any] = {
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "reply", "schema": schema},
+        }
+    }
     if model.startswith("ollama/"):
         extra["api_base"] = settings.llm.ollama_base_url
         extra["num_ctx"] = _window(prompt)
+        # Thinking first cost 30 times the output, and timed out, on a 12 GB card.
+        extra["think"] = False
     elif model.startswith("openrouter/"):
         # The passages are book text: only providers that do not keep or train on them.
         routing: dict[str, Any] = {"data_collection": "deny"}

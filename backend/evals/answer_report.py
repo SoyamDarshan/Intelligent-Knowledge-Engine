@@ -153,6 +153,7 @@ def _entry(number: int, record: Record) -> str:
     )
     blocks = {
         "Reference": record.get("reference", ""),
+        "Key points": "\n".join(record.get("key", [])),
         "Answer": record["answer"],
         "Error": record["error"] or "",
     }

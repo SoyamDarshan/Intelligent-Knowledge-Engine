@@ -117,6 +117,8 @@ with the books loaded and Qdrant and Ollama running:
 uv run python -m evals.answers --model ollama/qwen3.5:9b --model openrouter/<id> --judge openrouter/<id> --limit 2
 ```
 
+- Every model is asked for a fixed JSON shape, which Ollama enforces. All answers come first, then all marks, so a local model is loaded once.
+- Answer keys: `BOOKS_DATA_DIR/answer-eval/keys.md`, a `## question` line then `- point` lines. When a question has one, the judge marks correctness against it. Drafts need the owner's correction. After editing a key, delete `records.jsonl` (or change `--judge`) to have answers marked again.
 - `--model` (repeatable) is a model under test; `--judge` marks the answers and must not be one of them. Ids are LiteLLM's, and must start with `ollama/` or `openrouter/`.
 - `openrouter/` models need `OPENROUTER_API_KEY` in `backend/.env` of the checkout you run from (a git worktree has its own). The passages (book text) are sent to them, with `data_collection` set to `deny`; `--pin MODEL=PROVIDER` also fixes the provider. These calls cost money, so try `--limit` (first N questions of each group) before a full run.
 - Records, `report.txt` and `review.md` are written to `BOOKS_DATA_DIR/answer-eval/`. They hold book text: never commit them; only the scores may be committed.

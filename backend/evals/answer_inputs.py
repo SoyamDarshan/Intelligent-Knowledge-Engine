@@ -3,7 +3,7 @@
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from app.core.settings import settings
@@ -11,6 +11,7 @@ from app.services.bookstore.catalog import Catalog
 from app.services.bookstore.errors import StoreUnavailable
 from app.services.bookstore.search import Passage, Searcher
 from app.services.bookstore.vectors import VectorIndex
+from evals.answer_keys import parse_keys
 from evals.score import rank
 
 HERE = Path(__file__).parent
@@ -24,6 +25,7 @@ class Case:
     reference: str  # the text of the expected pages, "" when the question names none
     retrieved: bool | None  # search found the right pages; None for an unrelated question
     headings: tuple[str, ...] = ()  # one per passage, shown to the model above its text
+    key: tuple[str, ...] = ()  # the points a correct answer contains, when the owner has a key
 
     def shown(self) -> list[str]:
         """The passages as the model reads them."""
@@ -52,11 +54,20 @@ def cases(selected: Sequence[dict]) -> list[Case]:
     try:
         # The references come first: a missing book stops the run before anything is searched.
         references = [_reference(catalog, question) for question in selected]
-        return [_case(searcher, q, ref) for q, ref in zip(selected, references, strict=True)]
+        keys = _keys(config.data_dir)
+        return [
+            replace(_case(searcher, q, ref), key=keys.get(q["query"], ()))
+            for q, ref in zip(selected, references, strict=True)
+        ]
     except StoreUnavailable as error:
         sys.exit(f"book store unavailable: {error}")
     finally:
         catalog.close()
+
+
+def _keys(data_dir: Path) -> dict[str, tuple[str, ...]]:
+    path = data_dir / "answer-eval" / "keys.md"
+    return parse_keys(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
 def _case(searcher: Searcher, question: dict, reference: str) -> Case:
