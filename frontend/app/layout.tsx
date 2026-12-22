@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RAG Agent Interface",
-  description: "Advanced Agentic Chat Interface",
+  title: "I.K.E.",
+  description: "Ask your books",
 };
 
 export default function RootLayout({
@@ -13,9 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="h-screen w-screen overflow-hidden bg-background text-foreground">
-        {children}
-      </body>
+      <body className="h-screen w-screen">{children}</body>
     </html>
   );
 }

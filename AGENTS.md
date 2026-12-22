@@ -54,8 +54,8 @@ All configuration lives in `backend/app/core/settings/`, one module per concern,
 
 | Group | Variables |
 |---|---|
-| app | `PROJECT_NAME`, `REDIS_URL` |
-| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` (chat only; `DEFAULT_MODEL` and `OLLAMA_BASE_URL` are not read yet, `app/services/llm.py` has its own defaults) |
+| app | `PROJECT_NAME`, `REDIS_URL` (nothing reads `REDIS_URL` since the old pipeline went) |
+| LLM | `DEFAULT_MODEL`, `OLLAMA_BASE_URL`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` (all but the last are for chat only, and the last is for the answer test; `DEFAULT_MODEL` is the Ollama model, default `qwen3.5:9b`; `OLLAMA_BASE_URL` defaults to the Ollama on the same machine) |
 | book store | `BOOKS_QDRANT_URL`, `BOOKS_OLLAMA_URL`, `BOOKS_COLLECTION`, `BOOKS_DATA_DIR`, `BOOKS_EMBEDDING_MODEL`, `BOOKS_EMBEDDING_DIMENSION`, `BOOKS_PIECE_CHARS`, `BOOKS_SECTION_CHARS`, `BOOKS_RESULT_CHARS`, `BOOKS_MIN_SIMILARITY`, `BOOKS_BATCH_SIZE` |
 
 - To add a setting: add a field to the right module (or a new module and a field on `Settings` in `__init__.py`), give it a default that keeps current behaviour, add validation limits, add the variable to the table above, and add tests in `backend/tests/settings/`.
@@ -107,3 +107,22 @@ that needs re-embedding, set `BOOKS_COLLECTION`
 and `BOOKS_DATA_DIR` to new values, `ingest` there, and run the eval with the same values, so
 the working store is not touched. The prompts are `_FORMATS` in
 `app/services/bookstore/vectors.py`; a changed document format needs a new store.
+
+### Answer test
+
+`evals.run` above scores finding the page; `evals.answers` scores the written answer. From `backend/`,
+with the books loaded and Qdrant and Ollama running:
+
+```
+uv run python -m evals.answers --model ollama/qwen3.5:9b --model openrouter/<id> --judge openrouter/<id> --limit 2
+```
+
+- `--model` (repeatable) is a model under test; `--judge` marks the answers and must not be one of them. Ids are LiteLLM's, and must start with `ollama/` or `openrouter/`.
+- `openrouter/` models need `OPENROUTER_API_KEY` in `backend/.env` of the checkout you run from (a git worktree has its own). The passages (book text) are sent to them, with `data_collection` set to `deny`; `--pin MODEL=PROVIDER` also fixes the provider. These calls cost money, so try `--limit` (first N questions of each group) before a full run.
+- Records, `report.txt` and `review.md` are written to `BOOKS_DATA_DIR/answer-eval/`. They hold book text: never commit them; only the scores may be committed.
+- A stopped run resumes. Failed calls are retried; an answer already saved is only re-judged, also after changing `--judge`. Delete `records.jsonl` to start over, which is needed after changing the prompts, search or the books. `--report-only` rebuilds the report without asking anything.
+- A `review.md` that differs is never overwritten: the new sheet is `review-2.md`, and so on. Check 20 marks by hand before believing the numbers.
+- Ollama cloud models (a tag ending in `cloud`) are refused: they would send the book text off the machine.
+- `trusted` is the share of answers marked correct with every quote found and every claim supported; failed and unjudged answers count against it. `cost` is the tested model's, `judge_cost` the judge's.
+- Only 85 questions have reference pages, a small sample: a measured 95% still means roughly 88-98%.
+- Changing `--judge` pays for judging every saved answer again. A judge reply that cannot be read is left unjudged and is not retried.

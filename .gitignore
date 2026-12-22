@@ -88,3 +88,6 @@ backend/evals/figure_pages_baseline.*
 backend/evals/figure_pages_v*_iter*.*
 backend/evals/figure_pages_v*_final.*
 backend/evals/figure_eval_out/
+
+# Answer test output: holds book text
+answer-eval/

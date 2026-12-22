@@ -6,6 +6,7 @@ BASE_URL = "http://localhost:8000"
 TEST_FILE_CONTENT = "This is a test document for the RAG agent ingestion pipeline."
 TEST_FILENAME = "test_doc.txt"
 
+
 def test_health():
     """Test if backend is running."""
     try:
@@ -18,22 +19,23 @@ def test_health():
     except requests.exceptions.ConnectionError:
         print("❌ Could not connect to backend")
 
+
 def test_ingestion():
     """Test file upload and ingestion."""
     # Create a dummy file
     with open(TEST_FILENAME, "w") as f:
         f.write(TEST_FILE_CONTENT)
-    
+
     try:
         with open(TEST_FILENAME, "rb") as f:
             files = {"file": (TEST_FILENAME, f, "text/plain")}
             response = requests.post(f"{BASE_URL}/api/ingest/", files=files)
-            
+
         if response.status_code == 200:
             print(f"✅ Ingestion Endpoint Success: {response.json()}")
         else:
             print(f"❌ Ingestion Failed: {response.text}")
-            
+
     except Exception as e:
         print(f"❌ Test Error: {e}")
     finally:
@@ -41,12 +43,10 @@ def test_ingestion():
         if os.path.exists(TEST_FILENAME):
             os.remove(TEST_FILENAME)
 
+
 def test_chat():
     """Test simple chat interaction."""
-    payload = {
-        "message": "What is this test document about?",
-        "history": []
-    }
+    payload = {"message": "What is this test document about?", "history": []}
     try:
         response = requests.post(f"{BASE_URL}/api/chat/", json=payload, stream=True)
         if response.status_code == 200:
@@ -60,6 +60,7 @@ def test_chat():
             print(f"❌ Chat Failed: {response.text}")
     except Exception as e:
         print(f"❌ Chat Test Error: {e}")
+
 
 if __name__ == "__main__":
     print(f"Testing Backend at {BASE_URL}...")
