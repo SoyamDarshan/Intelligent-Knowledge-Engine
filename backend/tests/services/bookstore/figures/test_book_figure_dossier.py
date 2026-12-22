@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -88,7 +89,7 @@ def test_a_page_with_no_pointing_text_is_flagged_and_embeds_its_own_words(tmp_pa
     Ingestor(catalog, index, 100).run([folder])
     FigureLoader(catalog, index, RecordDescriber([LABEL])).run()
     book = catalog.books()[0]
-    record = catalog.figures.view(book.name, book.id, 1, catalog.data_dir)
+    record: Any = catalog.figures.view(book.name, book.id, 1, catalog.data_dir)
 
     assert record["flags"] == ["no_pointing_text"]
     text = catalog._db.execute("SELECT text FROM pieces WHERE position < 0").fetchone()[0]
@@ -133,15 +134,16 @@ def test_a_figure_hit_returns_the_record_and_other_hits_are_unchanged(shelf):
     searcher = Searcher(shelf.catalog, shelf.index, 4000, 16000)
     hit = [p for p in searcher.search("legs fold before") if p.figure_page == 2][0]
 
-    assert hit.figure["pdf_page"] == 2 and hit.figure["pointing_text"][0]["text"] == CAPTION
-    assert cli._hit(hit)["figure"]["pdf_page"] == 2
+    figure: Any = hit.figure
+    assert figure["pdf_page"] == 2 and figure["pointing_text"][0]["text"] == CAPTION
+    assert cli._hit(hit)["figure"] == figure
     plain = [p for p in searcher.search("animator") if p.figure is None]
     assert plain and "figure" not in cli._hit(plain[0])
 
 
 def test_the_figure_command_returns_the_record_or_says_what_exists(shelf):
     run(shelf, LABEL)
-    found = cli._figure(shelf.catalog, "cats", 2)
+    found: Any = cli._figure(shelf.catalog, "cats", 2)
     assert found["label"]["note"].startswith("label for finding") and found["printed_page"] is None
 
     with pytest.raises(

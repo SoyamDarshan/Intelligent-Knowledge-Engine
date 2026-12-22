@@ -130,9 +130,8 @@ def _hit(passage: Passage) -> dict[str, object]:
     return item
 
 
-def _dropped(ingestor: Ingestor) -> dict[str, object]:
+def _dropped(lost: dict[str, int]) -> dict[str, object]:
     """Only when a replaced book had figure records, so the usual output stays as it was."""
-    lost = ingestor.figure_records_dropped
     return {"figure_records_dropped": lost} if lost else {}
 
 
@@ -175,10 +174,17 @@ def _run(args: argparse.Namespace) -> tuple[int, object]:
             return OK, {"removed": gone.name, "passages_removed": gone.passages}
         if args.command == "update":
             report, removed = ingestor.update(args.book, args.file)
-            output = {**asdict(report), "removed": removed, **_dropped(ingestor)}
+            output = {
+                **asdict(report),
+                "removed": removed,
+                **_dropped(ingestor.figure_records_dropped),
+            }
             return (OK if removed else FILES_FAILED), output
         report = ingestor.run(args.folders)
-        return (FILES_FAILED if report.failed else OK), {**asdict(report), **_dropped(ingestor)}
+        return (FILES_FAILED if report.failed else OK), {
+            **asdict(report),
+            **_dropped(ingestor.figure_records_dropped),
+        }
     finally:
         catalog.close()
 

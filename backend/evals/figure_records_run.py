@@ -49,7 +49,7 @@ def record(entry: dict[str, object], books: dict[str, Book], describer: OllamaDe
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--data", type=Path, required=True, help="where pictures and the result go")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     args = parser.parse_args()

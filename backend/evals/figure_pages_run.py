@@ -109,7 +109,7 @@ def markdown(results: list[dict[str, object]], title: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--prompt", choices=sorted(PROMPTS), required=True)
     parser.add_argument("--render", choices=("full", "scan"), default="full")
     parser.add_argument("--model", default=DEFAULT_MODEL)

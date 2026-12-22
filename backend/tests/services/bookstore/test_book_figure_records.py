@@ -210,11 +210,8 @@ def test_a_changed_book_reports_the_figure_records_it_loses(store):
 
 
 def test_cli_adds_the_dropped_key_only_when_something_was_dropped():
-    quiet = SimpleNamespace(figure_records_dropped={})
-    loud = SimpleNamespace(figure_records_dropped={"Locks": 3})
-
-    assert cli._dropped(quiet) == {}
-    assert cli._dropped(loud) == {"figure_records_dropped": {"Locks": 3}}
+    assert cli._dropped({}) == {}
+    assert cli._dropped({"Locks": 3}) == {"figure_records_dropped": {"Locks": 3}}
 
 
 def test_cli_backfill_only_needs_no_model_and_redo_pages_needs_a_book(monkeypatch, store, capsys):
