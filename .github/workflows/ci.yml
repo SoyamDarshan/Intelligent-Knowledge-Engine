@@ -1,9 +1,12 @@
-# managed by boilerplate sha256=1c1bdd2cb68ae551e7e23ddc7c8e809e1520266321a1914be9041edd9a909fd1
+# managed by boilerplate sha256=f22590276da2b399b9b417d848b38ce5c5652453cb45ca4be8c86df9b6af4014
 name: ci
 on:
   push:
     branches: ["main"]
   pull_request:
+    branches: ["main"]
+    # `edited`: a pull request moved to this branch afterwards gets its checks too.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +18,8 @@ jobs:
       SKIP: gitleaks
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: "frontend/package.json"
@@ -30,6 +35,8 @@ jobs:
         run: uv tool install pre-commit==4.7.0
       - name: Run pre-commit hooks
         run: pre-commit run --all-files --hook-stage pre-commit
+      - name: Run the checks that commits leave out
+        run: pre-commit run --all-files --hook-stage manual
   secrets:
     runs-on: ubuntu-latest
     steps:

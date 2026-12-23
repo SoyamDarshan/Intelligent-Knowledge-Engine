@@ -1,10 +1,14 @@
-# managed by boilerplate sha256=43ee50452dde953450d1942a2ce4c243e5e4ac0e172cf437f6527f2e8907a12a
+# managed by boilerplate sha256=832ef98d7569463f1cd46c9e3ad418e836c7795dc0cb9537feb7623cc38e039e
 """Run a hook command; handle a missing tool the same way on Windows and Linux.
 
 Usage: warn-if-missing.py [--require] [--hint TEXT] [--cd FOLDER]
            [--skip-unless-file NAME[,NAME...] --skip-message TEXT]
-           [--semgrepignore]
+           [--semgrepignore] [--only-push-to BRANCH]
            TOOL -- COMMAND [ARGS...]
+
+--only-push-to: during a push to any other branch, say so on stdout and exit 0
+before anything else. The push target (PRE_COMMIT_REMOTE_BRANCH) decides, not
+the current branch. Without a push (by hand, in CI) the hook runs.
 
 --cd: run COMMAND in FOLDER (relative to the repo root), the module folder of a
 repo whose code sits in a subfolder such as backend/.
@@ -46,7 +50,7 @@ SKIP_DIRS = {".git", "node_modules", "target", ".venv", "venv", "__pycache__"}
 USAGE = (
     "usage: warn-if-missing.py [--require] [--hint TEXT] [--cd FOLDER] "
     "[--skip-unless-file NAMES --skip-message TEXT] [--semgrepignore] "
-    "TOOL -- COMMAND..."
+    "[--only-push-to BRANCH] TOOL -- COMMAND..."
 )
 STALL_ENV = "BOILERPLATE_STALL_MINUTES"
 STALL_MINUTES = 10.0
@@ -57,25 +61,11 @@ DOCKER_VALUE_OPTIONS = {"-v", "--volume", "-w", "--workdir", "-e", "--env", "--n
 IGNORE_FILE = ".semgrepignore"
 FILES_MARKER = "--files"
 # What semgrep ignores when a project has no .semgrepignore.
-DEFAULT_IGNORES = (
-    "build/",
-    "vendor/",
-    "dist/",
-    "*.min.js",
-    ".env/",
-    ".tox/",
-    "node_modules/",
-    ".npm/",
-    ".yarn/",
-    ".venv/",
-    "_opam/",
-    "_build/",
-    "_cargo/",
-    "test/",
-    "tests/",
-    "testsuite/",
-    "*_test.go",
+_IGNORES = (
+    "build/ vendor/ dist/ *.min.js .env/ .tox/ node_modules/ .npm/ .yarn/ .venv/ "
+    "_opam/ _build/ _cargo/ test/ tests/ testsuite/ *_test.go"
 )
+DEFAULT_IGNORES = tuple(_IGNORES.split())
 
 
 def _has_any_file(names: set[str]) -> bool:
@@ -94,6 +84,20 @@ def _take_option(head: list[str], flag: str) -> str | None:
     value = head[i + 1] if i + 1 < len(head) else ""
     del head[i : i + 2]
     return value
+
+
+def _skip_reason(
+    branch: str | None, only_files: str | None, skip_message: str
+) -> str | None:
+    """Why the hook has nothing to do here, or None when it has to run."""
+    target = os.environ.get("PRE_COMMIT_REMOTE_BRANCH")
+    if branch is not None and target and target != f"refs/heads/{branch}":
+        return f"not a push to {branch}; skipped"
+    if only_files is not None:
+        wanted = {n for n in only_files.split(",") if n}
+        if not _has_any_file(wanted):
+            return skip_message or f"no {only_files} found, nothing to check"
+    return None
 
 
 def _missing(tool: str) -> str | None:
@@ -244,14 +248,14 @@ def main(argv: list[str]) -> int:
     folder = _take_option(head, "--cd")
     only_files = _take_option(head, "--skip-unless-file")
     skip_message = _take_option(head, "--skip-message") or ""
-    if len(head) != 1 or not command:
+    branch = _take_option(head, "--only-push-to")
+    if len(head) != 1 or not command or branch == "":
         print(USAGE, file=sys.stderr)
         return 2
-    if only_files is not None:
-        wanted = {n for n in only_files.split(",") if n}
-        if not _has_any_file(wanted):
-            print(skip_message or f"no {only_files} found, nothing to check")
-            return 0
+    skipped = _skip_reason(branch, only_files, skip_message)
+    if skipped is not None:
+        print(skipped)
+        return 0
     files: list[str] = []
     if scoped:
         if FILES_MARKER not in command:

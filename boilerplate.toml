@@ -2,7 +2,7 @@
 # Edit the values below, then run "boilerplate bootstrap".
 
 # allowed: the version of boilerplate that wrote this file (set by boilerplate)
-version = "0.7.5"
+version = "0.9.1"
 
 # allowed: auto, free, pro, team, enterprise
 plan = "auto"
@@ -52,6 +52,20 @@ max_complexity = 10
 [node]
 # allowed: auto, vitest, node
 tests = "auto"
+
+[checks]
+# allowed: light, strict (light: full checks only on the way into the default branch)
+branches = "light"
+# allowed: true, false (false: this repo does not use GitHub Actions)
+github_ci = true
+
+[release]
+# allowed: true, false (leave it out while undecided: a push to the default branch then only warns)
+# required = true
+# allowed: a path inside the repo to the committed release script, with forward slashes
+script = ""
+# allowed: the command that starts it from the repo root, without a shell, with forward slashes
+command = ""
 
 [size]
 # allowed: a whole number from 100 to 1000
