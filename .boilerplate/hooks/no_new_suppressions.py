@@ -1,6 +1,8 @@
-# managed by boilerplate sha256=e47896859c6243b4f7f776a5a39fb84b6ceb1355c99be2f0fcbd10a55c7c0505
+# managed by boilerplate sha256=da3b2bd829ec4e3e1f704cf8e5053bc7725ae027ee0bce08ac4b40d541808ce9
 from __future__ import annotations
 
+import argparse
+import os
 import re
 import subprocess
 import sys
@@ -9,8 +11,9 @@ import sys
 # --- boilerplate.guards.suppressions ---
 """The no-new-suppressions pre-commit hook (spec 1.5).
 
-Fails on any staged added line that holds a lint or type suppression unless the
-line also says `baseline` or `reason:`. Stdlib only: `render` bundles it into
+Fails on any added line that holds a lint or type suppression unless the line
+also says `baseline` or `reason:`. It reads the staged diff, or with `--base REF`
+what the branch added since it left REF. Stdlib only: `render` bundles it into
 `.boilerplate/hooks/no_new_suppressions.py` in the target repo.
 """
 
@@ -67,22 +70,42 @@ def violations(diff: str) -> list[str]:
     return found
 
 
+def _ref_exists(ref: str) -> bool:
+    command = ["git", "rev-parse", "--verify", "--quiet", ref]
+    return subprocess.run(command, capture_output=True, check=False).returncode == 0
+
+
+def _no_common_history(ref: str) -> bool:
+    """True when `ref` and HEAD share no commit, as in a shallow clone."""
+    command = ["git", "merge-base", ref, "HEAD"]
+    # 1: no merge base; other failures are left to `git diff`, which reports them.
+    return subprocess.run(command, capture_output=True, check=False).returncode == 1
+
+
 def main(argv: list[str]) -> int:
-    """Check the staged diff; 1 when any added line breaks the rule."""
-    del argv  # pre-commit passes no filenames (pass_filenames: false)
+    """Check a diff; 1 when any added line breaks the rule."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", help="check what HEAD added since it left this ref")
+    base = parser.parse_args(argv).base
+    if base is not None and not _ref_exists(base):
+        print(f"{base} not found: suppressions not compared with it")
+        return 1 if os.environ.get("BOILERPLATE_CI") else 0
+    if base is not None and _no_common_history(base):
+        print(f'no common history with {base}; run "git fetch --unshallow"')
+        return 1
     diff = subprocess.run(
         # Fixed prefixes: diff.noprefix / diff.mnemonicPrefix would change `b/`.
         [
             "git",
             "diff",
-            "--cached",
+            f"{base}...HEAD" if base else "--cached",
             "-U0",
             "--no-color",
             "--no-ext-diff",
             "--src-prefix=a/",
             "--dst-prefix=b/",
         ],
-        capture_output=True,
+        stdout=subprocess.PIPE,  # stderr stays visible: git says why it failed
         check=True,
     ).stdout.decode("utf-8", errors="replace")
     found = violations(diff)

@@ -13,6 +13,7 @@
     "node",
     "python"
   ],
+  "local": false,
   "repo_name": "Intelligent-Knowledge-Engine",
-  "version": "0.7.5"
+  "version": "0.9.1"
 }

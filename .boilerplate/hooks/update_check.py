@@ -1,4 +1,4 @@
-# managed by boilerplate sha256=955529d97ac6bcd79809f93f982c258ccce7fa914756ccdd9792fcb2c6989c31
+# managed by boilerplate sha256=d6307d04e76afa44f7b0ccdbb2697473d516063ad320ee03cc0d4c0e8bbe411e
 from __future__ import annotations
 
 import json
@@ -92,7 +92,7 @@ def forget_project(root: Path) -> None:
 
 
 # --- boilerplate.update_check.hook ---
-"""The boilerplate-update hook: stop a commit when a newer boilerplate exists.
+"""The boilerplate-update hook: stop a commit or push when boilerplate is outdated.
 
 Stdlib only: `render` bundles this into one script in the target repo, which does
 not have the boilerplate installed. It reads tags and local files and changes
@@ -252,6 +252,20 @@ def update_command(version: str) -> str:
     return UPDATE_COMMAND.format(url=REPO_URL, version=version)
 
 
+def _notice(latest: str, recorded: str, action: str, stops: bool) -> str:
+    end = "This push goes on; a push to the default branch will stop until "
+    end += "the project is updated."
+    if stops:
+        end = (
+            f"Then {action} again. To {action} once without updating, set "
+            "SKIP=boilerplate-update."
+        )
+    return (
+        f"boilerplate {latest} is out; this project is on {recorded}.\n"
+        f"Run:  {update_command(latest)}\n{end}"
+    )
+
+
 def main(argv: list[str], root: Path | None = None) -> int:
     root = root or Path.cwd()
     if os.environ.get("CI") or os.environ.get("BOILERPLATE_CI"):
@@ -268,13 +282,15 @@ def main(argv: list[str], root: Path | None = None) -> int:
         return 0
     if update_waiting(root, latest):
         return 0
-    print(
-        f"boilerplate {latest} is out; this project is on {recorded}.\n"
-        f"Run:  {update_command(latest)}\n"
-        "Then commit again. To commit once without updating, set "
-        "SKIP=boilerplate-update."
-    )
-    return 1
+    # Set by pre-commit during a push only.
+    target = os.environ.get("PRE_COMMIT_REMOTE_BRANCH")
+    stops = True
+    if target:
+        # An unknown default branch cannot be matched, so the push goes through.
+        default = _default_branch(root)
+        stops = default is not None and target == f"refs/heads/{default}"
+    print(_notice(latest, recorded, "push" if target else "commit or push", stops))
+    return 1 if stops else 0
 
 
 if __name__ == "__main__":
