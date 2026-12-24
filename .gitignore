@@ -91,3 +91,5 @@ backend/evals/figure_eval_out/
 
 # Answer test output: holds book text
 answer-eval/
+/contracts/*
+!/contracts/.contract-org
