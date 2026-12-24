@@ -1,7 +1,7 @@
-"""Commands on explanations: ``check-quotes``. JSON on stdout, messages on stderr.
+"""Commands on explanations: ``check-quotes`` and ``install-skill``. JSON on stdout, messages on stderr.
 
-Exit codes: 0 no problem, 1 problems found, 2 the command was wrong or the file cannot be
-read, 3 the book store cannot be used.
+Exit codes: 0 no problem, 1 problems found, 2 the command was wrong, a file cannot be read
+or the skill folder is not ours to replace, 3 the book store or the skill folder cannot be used.
 """
 
 import argparse
@@ -16,9 +16,11 @@ from pathlib import Path
 
 from app.core.settings import settings
 from app.services.bookstore.catalog import Catalog
+from app.services.explanations.install import SKILL, InstallError, install_skill, skill_folder
 from app.services.explanations.quotes import Report, check_quotes
 
 OK, PROBLEMS, USAGE, UNAVAILABLE = 0, 1, 2, 3
+CHECKOUT = Path(__file__).resolve().parents[3]
 
 
 def _fail(code: int, message: str) -> int:
@@ -59,7 +61,27 @@ def _check_quotes(argv: list[str]) -> int:
     return PROBLEMS if report.problems else OK
 
 
-COMMANDS: dict[str, Callable[[list[str]], int]] = {"check-quotes": _check_quotes}
+def _install_skill(argv: list[str]) -> int:
+    argparse.ArgumentParser(
+        prog="ike install-skill", description=f"Copy the {SKILL} skill to ~/.claude/skills"
+    ).parse_args(argv)
+    home = Path.home()
+    folder = skill_folder(home)
+    try:
+        files = install_skill(CHECKOUT / "skills" / SKILL, home, CHECKOUT / "backend")
+    except InstallError as error:
+        return _fail(USAGE, str(error))
+    except OSError as error:
+        return _fail(UNAVAILABLE, f"cannot write {folder}: {error.strerror or error}")
+    output = {"skill": SKILL, "folder": str(folder), "files": files}
+    sys.stdout.write(json.dumps(output, ensure_ascii=False, indent=1) + "\n")
+    return OK
+
+
+COMMANDS: dict[str, Callable[[list[str]], int]] = {
+    "check-quotes": _check_quotes,
+    "install-skill": _install_skill,
+}
 
 
 def main(argv: list[str]) -> int:
