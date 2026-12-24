@@ -1,0 +1,4 @@
+project: intelligent-knowledge-engine
+suite: uv run --project backend pytest -q backend/tests
+coverage: uv run --project backend --with coverage coverage run -m pytest {tests}
+coverage: uv run --project backend --with coverage coverage lcov -o {dir}/lcov.info
