@@ -15,7 +15,8 @@ app.add_middleware(
     allow_credentials=False,  # the frontend sends no cookies
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
-    expose_headers=["X-Sources"],  # the passages an answer was given, read by the chat UI
+    # The passages an answer was given and what was searched, read by the chat UI.
+    expose_headers=["X-Sources", "X-Searched-For"],
 )
 
 # Routes
