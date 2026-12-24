@@ -66,9 +66,11 @@ All configuration lives in `backend/app/core/settings/`, one module per concern,
 
 ## Book store
 
-`python backend/ike.py ingest|search|books|remove|update|figures|page-image` loads books and searches them; code in `app/services/bookstore/` and `app/cli/`. Its output is a contract with Study Coach: `docs/book-store.md`. It has its own Qdrant collection and keeps the text in `books.db` under `BOOKS_DATA_DIR`, with a copy of the vectors so a lost Qdrant volume needs no re-embedding. Figure descriptions
+`python backend/ike.py ingest|search|books|remove|update|figures|page-image|check-quotes` loads books and searches them; code in `app/services/bookstore/` and `app/cli/`. Its output is a contract with Study Coach: `docs/book-store.md`. It has its own Qdrant collection and keeps the text in `books.db` under `BOOKS_DATA_DIR`, with a copy of the vectors so a lost Qdrant volume needs no re-embedding. Figure descriptions
 (`app/services/bookstore/figures/`) are pieces with a negative position: search uses them to
 find a page and returns that page's own text. Changing its model, piece size or text extraction means loading every book again.
+
+`check-quotes <file.md>` compares the footnotes of an explanation with the stored book text (`app/services/explanations/`).
 
 The web app uses the same store through `app/services/bookstore/library.py`. `/api/chat` answers
 from `search` results and returns them in the `X-Sources` header, numbered as the answer cites
