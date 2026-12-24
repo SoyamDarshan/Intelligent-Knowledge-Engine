@@ -66,11 +66,11 @@ def link(folder, to):
         os.symlink(to, folder, target_is_directory=True)
 
 
-def test_R7_first_install(target, capsys):
+def test_r7_first_install(target, capsys):
     assert_installed(install(capsys), target)
 
 
-def test_R8_backend_is_filled_in(request, target, capsys):
+def test_r8_backend_is_filled_in(request, target, capsys):
     install(capsys)
     for name in FILES:
         source = (SOURCE / name).read_text(encoding="utf-8-sig")
@@ -91,7 +91,7 @@ def test_R8_backend_is_filled_in(request, target, capsys):
 @pytest.mark.parametrize(
     "skill", [b"name: ike-explain\n", b"---\r\nx: y\r\n  name: ike-explain \r\n"]
 )
-def test_R9_replaces_an_earlier_install(target, capsys, skill):
+def test_r9_replaces_an_earlier_install(target, capsys, skill):
     target.mkdir(parents=True)
     (target / "SKILL.md").write_bytes(skill)
     for name in FILES[1:]:
@@ -133,7 +133,7 @@ def target_is_a_file(target):
 @pytest.mark.parametrize(
     "make", [other_name, not_utf8, skill_is_a_folder, other_files_only, target_is_a_file]
 )
-def test_R10_not_the_skill(home, target, capsys, make):
+def test_r10_not_the_skill(home, target, capsys, make):
     make(target)
     before = snapshot(home)
     message = f"error: {target} is not the ike-explain skill; move it away first\n"
@@ -142,7 +142,7 @@ def test_R10_not_the_skill(home, target, capsys, make):
 
 
 @pytest.mark.parametrize("content", [None, b"caf\xe9"])
-def test_R11_bad_source_file(checkout, home, target, capsys, content):
+def test_r11_bad_source_file(checkout, home, target, capsys, content):
     source = checkout / "skills" / "ike-explain"
     for name in ("path.md", "quiz.md"):
         (source / name).unlink()
@@ -155,7 +155,7 @@ def test_R11_bad_source_file(checkout, home, target, capsys, content):
     assert snapshot(home) == before
 
 
-def test_R12_write_fails(home, target, capsys, monkeypatch):
+def test_r12_write_fails(home, target, capsys, monkeypatch):
     # a file in the way
     (home / ".claude").write_text("mine", encoding="utf-8")
     code, out, err = install(capsys)
@@ -173,12 +173,12 @@ def test_R12_write_fails(home, target, capsys, monkeypatch):
     assert install(capsys) == (3, "", message)
 
 
-def test_R16_empty_folder(target, capsys):
+def test_r16_empty_folder(target, capsys):
     target.mkdir(parents=True)
     assert_installed(install(capsys), target)
 
 
-def test_R13_target_links_to_the_source(checkout, target, capsys):
+def test_r13_target_links_to_the_source(checkout, target, capsys):
     source = checkout / "skills" / "ike-explain"
     link(target, source)
     before = snapshot(source)
@@ -187,7 +187,7 @@ def test_R13_target_links_to_the_source(checkout, target, capsys):
 
 
 @pytest.mark.parametrize("args", [["now"], ["--force"]])
-def test_R14_an_argument(home, capsys, args):
+def test_r14_an_argument(home, capsys, args):
     with pytest.raises(SystemExit) as stopped:
         main(["install-skill", *args])
     out, err = capsys.readouterr()
@@ -196,6 +196,6 @@ def test_R14_an_argument(home, capsys, args):
     assert list(home.iterdir()) == []
 
 
-def test_R15_another_markdown_file(checkout, target, capsys):
+def test_r15_another_markdown_file(checkout, target, capsys):
     (checkout / "skills" / "ike-explain" / "notes.md").write_text("x", encoding="utf-8")
     assert_installed(install(capsys), target)

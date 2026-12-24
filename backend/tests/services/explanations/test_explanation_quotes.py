@@ -46,7 +46,7 @@ def problems_of(text, catalog):
     return [(p.note, p.problem) for p in check_quotes(text, catalog).problems]
 
 
-def test_R1_two_good_footnotes(catalog):
+def test_r1_two_good_footnotes(catalog):
     text = "\n".join(
         [
             "Leases expire[^1] and clocks drift[^2].",
@@ -58,16 +58,16 @@ def test_R1_two_good_footnotes(catalog):
     assert check_quotes(text, catalog) == Report(checked=2, problems=())
 
 
-def test_R2_no_footnote(catalog):
+def test_r2_no_footnote(catalog):
     assert check_quotes("Plain text.", catalog) == Report(checked=0, problems=())
 
 
-def test_R3_quote_on_another_page(catalog):
+def test_r3_quote_on_another_page(catalog):
     text = note("whose lease has expired.", pages="page 4")
     assert check_quotes(text, catalog).problems == (Problem("1", NOT_FOUND),)
 
 
-def test_R4_quote_across_two_pages(catalog):
+def test_r4_quote_across_two_pages(catalog):
     text = note("from a client whose lease has expired.", pages="pages 4-5")
     assert problems_of(text, catalog) == []
 
@@ -83,11 +83,11 @@ def test_R4_quote_across_two_pages(catalog):
         ("with a timeout. The holder must", "page 1"),
     ],
 )
-def test_R5_layout_differences(catalog, quote, pages):
+def test_r5_layout_differences(catalog, quote, pages):
     assert problems_of(note(quote, pages=pages), catalog) == []
 
 
-def test_R6_changed_word_or_case(catalog):
+def test_r6_changed_word_or_case(catalog):
     text = "\n".join(
         [
             note("A lease is a key with a timeout."),
@@ -98,28 +98,28 @@ def test_R6_changed_word_or_case(catalog):
 
 
 @pytest.mark.parametrize("dots", ["...", "....", "…"])
-def test_R7_parts_in_order(catalog, dots):
+def test_r7_parts_in_order(catalog, dots):
     assert problems_of(note(f"A lease is {dots} must renew it."), catalog) == []
 
 
-def test_R8_parts_in_the_other_order(catalog):
+def test_r8_parts_in_the_other_order(catalog):
     text = note("must renew it. ... A lease is")
     assert problems_of(text, catalog) == [("1", NOT_FOUND)]
 
 
-def test_R9_spaces_in_the_cited_book(catalog):
+def test_r9_spaces_in_the_cited_book(catalog):
     text = note("A lease is a lock", book="System Design Interview")
     assert problems_of(text, catalog) == []
 
 
-def test_R10_part_of_two_names(make_catalog):
+def test_r10_part_of_two_names(make_catalog):
     catalog = make_catalog("Data Book, 2nd Edition", "Data Book (2017)")
     text = note("A lease", book="Data Book")
     expected = "several books match: Data Book (2017); Data Book, 2nd Edition"
     assert problems_of(text, catalog) == [("1", expected)]
 
 
-def test_R11_equal_name_wins(make_catalog):
+def test_r11_equal_name_wins(make_catalog):
     catalog = make_catalog("Data Book")
     other = [Piece(0, 1, 0, "Quorums overlap.")]
     catalog.add("big.pdf", "Big Data Book", "hashbig", None, 299, other)
@@ -127,7 +127,7 @@ def test_R11_equal_name_wins(make_catalog):
 
 
 @pytest.mark.parametrize("book", ["No Such Book", "?! -"])
-def test_R12_no_such_book(catalog, book):
+def test_r12_no_such_book(catalog, book):
     text = note("A lease", book=book)
     assert problems_of(text, catalog) == [("1", f"no such book: {book}")]
 
@@ -136,7 +136,7 @@ def test_R12_no_such_book(catalog, book):
     ("pages", "cited"),
     [("page 0", "0"), ("pages 5-4", "5-4"), ("page 300", "300"), ("pages 298-300", "298-300")],
 )
-def test_R13_no_such_pages(catalog, pages, cited):
+def test_r13_no_such_pages(catalog, pages, cited):
     text = note("A lease", pages=pages)
     assert problems_of(text, catalog) == [("1", f"no such pages: {cited}")]
 
@@ -157,21 +157,21 @@ def test_R13_no_such_pages(catalog, pages, cited):
         ' *SystemDesignInterview*, PDF page 1: " - ... … "',
     ],
 )
-def test_R14_unknown_shape(catalog, rest):
+def test_r14_unknown_shape(catalog, rest):
     assert problems_of(f"[^1]:{rest}", catalog) == [("1", "unknown shape")]
 
 
-def test_R15_reference_without_definition(catalog):
+def test_r15_reference_without_definition(catalog):
     report = check_quotes("A claim[^3].", catalog)
     assert report == Report(checked=0, problems=(Problem("3", "no definition"),))
 
 
-def test_R16_defined_twice(catalog):
+def test_r16_defined_twice(catalog):
     text = "\n".join([note("A lease", label="2"), note("not there", label="2")])
     assert check_quotes(text, catalog) == Report(1, (Problem("2", "defined twice"),))
 
 
-def test_R17_code_is_ignored(catalog):
+def test_r17_code_is_ignored(catalog):
     text = "\n".join(
         [
             "Write `[^7]` or ``a ` [^8]`` for a footnote.",
@@ -187,7 +187,7 @@ def test_R17_code_is_ignored(catalog):
     assert check_quotes(text, catalog) == Report(checked=0, problems=())
 
 
-def test_R18_figure_description_is_not_page_text(catalog):
+def test_r18_figure_description_is_not_page_text(catalog):
     book = catalog.books()[0]
     catalog.add_figure(book.id, 1, "A diagram of the quorum.", [1.0])
     catalog.add_figure(book.id, 3, "A diagram of the ring.", [1.0])
@@ -200,18 +200,18 @@ def test_R18_figure_description_is_not_page_text(catalog):
     assert problems_of(text, catalog) == [("1", NOT_FOUND), ("2", NOT_FOUND)]
 
 
-def test_R25_two_equal_names(make_catalog):
+def test_r25_two_equal_names(make_catalog):
     catalog = make_catalog("data-book", "Data Book")
     text = note("A lease", book="Data Book")
     assert problems_of(text, catalog) == [("1", "several books match: Data Book; data-book")]
 
 
-def test_R26_quote_marks_inside_the_quote(catalog):
+def test_r26_quote_marks_inside_the_quote(catalog):
     text = note('We call this "clock skew" in practice.', pages="page 2")
     assert problems_of(text, catalog) == []
 
 
-def test_R27_book_fault_comes_before_page_fault(catalog):
+def test_r27_book_fault_comes_before_page_fault(catalog):
     text = note("A lease", pages="page 0", book="No Such Book")
     assert problems_of(text, catalog) == [("1", "no such book: No Such Book")]
 

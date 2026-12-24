@@ -54,18 +54,18 @@ def report(name, checked, problems=()):
 
 
 @pytest.mark.parametrize("text", ["", "Plain text."])
-def test_R28_no_footnote(store, capsys, text):
+def test_r28_no_footnote(store, capsys, text):
     code, out, err = check(capsys, write("a.md", text))
     assert (code, json.loads(out), err) == (0, report("a.md", 0), "")
 
 
-def test_R29_byte_order_mark_and_crlf(store, capsys):
+def test_r29_byte_order_mark_and_crlf(store, capsys):
     Path("a.md").write_bytes(b"\xef\xbb\xbf" + f"{GOOD}\r\n{ALSO_GOOD}\r\n".encode())
     code, out, err = check(capsys, "a.md")
     assert (code, json.loads(out), err) == (0, report("a.md", 2), "")
 
 
-def test_R30_not_a_database(data_dir, capsys):
+def test_r30_not_a_database(data_dir, capsys):
     data_dir.mkdir()
     (data_dir / "books.db").write_bytes(b"this is not a database, only some text\n" * 20)
     code, out, err = check(capsys, write("a.md", GOOD))
@@ -73,26 +73,26 @@ def test_R30_not_a_database(data_dir, capsys):
     assert err == "error: book store unavailable: file is not a database\n"
 
 
-def test_R19_two_good_quotes(store, capsys):
+def test_r19_two_good_quotes(store, capsys):
     code, out, err = check(capsys, write("a.md", GOOD, ALSO_GOOD))
     assert (code, json.loads(out), err) == (0, report("a.md", 2), "")
 
 
-def test_R20_a_failed_quote(store, capsys):
+def test_r20_a_failed_quote(store, capsys):
     code, out, err = check(capsys, write("a.md", GOOD, BAD))
     expected = report("a.md", 2, [{"note": "2", "problem": NOT_FOUND}])
     assert (code, json.loads(out), err) == (1, expected, "")
 
 
 @pytest.mark.parametrize("name", ["./missing.md", "folder", "latin.md"])
-def test_R21_cannot_read(store, capsys, name):
+def test_r21_cannot_read(store, capsys, name):
     Path("folder").mkdir()
     Path("latin.md").write_bytes(b"caf\xe9")
     assert check(capsys, name) == (2, "", f"error: cannot read {name}\n")
 
 
 @pytest.mark.parametrize("database", [False, True])
-def test_R22_no_books(data_dir, capsys, database):
+def test_r22_no_books(data_dir, capsys, database):
     if database:
         Catalog(data_dir / "books.db").close()
     result = check(capsys, write("a.md", GOOD))
@@ -102,7 +102,7 @@ def test_R22_no_books(data_dir, capsys, database):
 
 
 @pytest.mark.parametrize("args", [[], ["a.md", "b.md"], ["--strict", "a.md"]])
-def test_R23_wrong_arguments(store, capsys, args):
+def test_r23_wrong_arguments(store, capsys, args):
     with pytest.raises(SystemExit) as stopped:
         main(["check-quotes", *args])
     out, err = capsys.readouterr()
@@ -113,7 +113,7 @@ def test_R23_wrong_arguments(store, capsys, args):
 @pytest.mark.parametrize(
     "args", [["books"], ["search", "check-quotes"], ["ingest", "a"], ["--help"], []]
 )
-def test_R24_other_commands(monkeypatch, args):
+def test_r24_other_commands(monkeypatch, args):
     seen = []
     monkeypatch.setattr(books, "main", lambda argv: seen.append(argv) or 7)
     assert main(args) == 7
