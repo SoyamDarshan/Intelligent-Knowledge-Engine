@@ -1,9 +1,9 @@
 """LLM service - unified interface using LiteLLM."""
 
 from collections.abc import AsyncGenerator  # noqa: I001 baseline
-from typing import cast
+from typing import Any, cast
 
-from litellm import CustomStreamWrapper, acompletion
+from litellm import CustomStreamWrapper, ModelResponse, acompletion
 
 from app.core.settings import settings
 from app.services.llm_providers.shared import list_provider_catalog
@@ -56,6 +56,34 @@ async def get_llm_response(
     async for chunk in cast(CustomStreamWrapper, response):
         if content := chunk.choices[0].delta.content:
             yield content
+
+
+async def ask_once(
+    messages: list[dict[str, str]], provider: str = "ollama", model: str | None = None
+) -> str:
+    """One short reply of the model, not streamed and not retried.
+
+    Raises ValueError for an unknown provider; errors of the call are not caught.
+    """
+    if provider not in PROVIDER_TO_LITELLM:
+        raise ValueError(f"Unknown provider: {provider}")
+
+    # think=False: a reasoning model would spend the few tokens on thinking.
+    extra: dict[str, Any] = (
+        {"api_base": settings.llm.ollama_base_url, "think": False} if provider == "ollama" else {}
+    )
+    response = await acompletion(
+        model=PROVIDER_TO_LITELLM[provider](model),
+        messages=messages,
+        temperature=0,
+        max_tokens=100,
+        timeout=60,
+        num_retries=0,
+        **extra,
+    )
+
+    # Without stream=True this is a ModelResponse; the declared type also allows the wrapper.
+    return cast(ModelResponse, response).choices[0].message.content or ""
 
 
 def get_provider_catalog() -> dict:
