@@ -15,6 +15,7 @@ export interface Turn {
   question: string;
   answer: string;
   sources: Source[];
+  searchedFor: string | null;
   state: "writing" | "done" | "failed";
 }
 
@@ -26,6 +27,16 @@ function readSources(response: Response): Source[] {
     return JSON.parse(response.headers.get("X-Sources") || "[]");
   } catch {
     return [];
+  }
+}
+
+// The question the backend searched the books for, when it sent one.
+function readSearchedFor(response: Response): string | null {
+  try {
+    const text = JSON.parse(response.headers.get("X-Searched-For") || "null");
+    return typeof text === "string" ? text : null;
+  } catch {
+    return null;
   }
 }
 
@@ -57,7 +68,13 @@ export async function ask(
   earlier: Turn[],
   report: (turn: Turn) => void,
 ): Promise<void> {
-  let turn: Turn = { question, answer: "", sources: [], state: "writing" };
+  let turn: Turn = {
+    question,
+    answer: "",
+    sources: [],
+    searchedFor: null,
+    state: "writing",
+  };
   const update = (change: Partial<Turn>) => {
     turn = { ...turn, ...change };
     report(turn);
@@ -75,7 +92,10 @@ export async function ask(
       update({ state: "failed", answer: `**No answer**: ${reason}` });
       return;
     }
-    update({ sources: readSources(response) });
+    update({
+      sources: readSources(response),
+      searchedFor: readSearchedFor(response),
+    });
     await readText(response, (answer) => update({ answer }));
     update({ state: "done" });
   } catch (error) {

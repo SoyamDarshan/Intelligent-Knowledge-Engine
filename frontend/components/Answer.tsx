@@ -135,6 +135,9 @@ export function Answer({ turn, selected, onSelect }: AnswerProps) {
       <h2 className="font-serif text-xl font-semibold leading-snug">
         {turn.question}
       </h2>
+      {turn.searchedFor !== null && (
+        <p className="text-sm text-mute">Searched for: {turn.searchedFor}</p>
+      )}
       <div className="answer-text font-serif text-[17px] leading-7">
         <ReactMarkdown components={components}>
           {linkCitations(turn.answer)}

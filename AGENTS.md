@@ -74,7 +74,9 @@ find a page and returns that page's own text. Changing its model, piece size or 
 
 The web app uses the same store through `app/services/bookstore/library.py`. `/api/chat` answers
 from `search` results and returns them in the `X-Sources` header, numbered as the answer cites
-them. `/api/ingest` saves an upload in `BOOKS_DATA_DIR/uploads/` and loads it as a background job
+them. A follow-up question is first rewritten by the chat model so that it stands on its own
+(`app/services/follow_up.py`); when that changes it, `X-Searched-For` holds what was searched. The
+model gets the last three turns. `/api/ingest` saves an upload in `BOOKS_DATA_DIR/uploads/` and loads it as a background job
 (`GET /api/ingest/<job_id>` gives its status); uploads load one at a time and jobs live in memory only.
 
 ## Testing
