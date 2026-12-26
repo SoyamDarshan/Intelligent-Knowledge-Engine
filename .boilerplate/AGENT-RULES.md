@@ -1,4 +1,4 @@
-<!-- managed by boilerplate sha256=5cad4b6ef0a39754c7ad25112ef7e9cad51e128ca68275a705613d1ad3349aec -->
+<!-- managed by boilerplate sha256=3f57a27e2446d4f0659c82bab54aeb99d8ff655bba9466a61ff152e3b30d8772 -->
 # Agent rules
 
 Managed by boilerplate; do not edit by hand.
@@ -12,6 +12,7 @@ Managed by boilerplate; do not edit by hand.
 - **Branching.** More than 3 cases on a kind that will grow become a table or a strategy.
 - **Deep modules.** A small interface with real behaviour behind it. No single-use wrappers or pass-through layers.
 - **When a check fails, restructure.** Restructure the code; never suppress a finding and never delete comments to fit.
+- **Temp folders.** Tests make their folders in the system temp folder, and never copy a program or other large file there.
 - **Checks.** A commit on a branch runs only the safety checks. Before you open a pull request into `main`, run both `pre-commit run --all-files --hook-stage manual` and `pre-commit run --all-files --hook-stage pre-push`.
 
 ## Release script
