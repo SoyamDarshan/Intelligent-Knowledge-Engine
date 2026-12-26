@@ -2,7 +2,7 @@
 # Edit the values below, then run "boilerplate bootstrap".
 
 # allowed: the version of boilerplate that wrote this file (set by boilerplate)
-version = "0.9.1"
+version = "0.11.0"
 
 # allowed: auto, free, pro, team, enterprise
 plan = "auto"
@@ -84,3 +84,5 @@ baseline = "measure"
 [coverage.measured]
 # allowed: a number from 0 to 100 (filled by bootstrap)
 python = 93.51127473538887
+# allowed: a number from 0 to 100 (filled by bootstrap)
+node = 76.59574468085107

@@ -1,4 +1,4 @@
-# managed by boilerplate sha256=f22590276da2b399b9b417d848b38ce5c5652453cb45ca4be8c86df9b6af4014
+# managed by boilerplate sha256=ba7add34745068f126c24f94da9e2a5d5acd48a819c45d007b399bcd22bb2c5c
 name: ci
 on:
   push:
@@ -125,6 +125,8 @@ jobs:
         working-directory: "frontend"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: "frontend/package.json"
@@ -141,8 +143,24 @@ jobs:
       - name: Type check
         run: pre-commit run tsc --hook-stage pre-push --all-files
         working-directory: .
-      - name: No node tests found
-        run: echo "::warning::No node tests were found, so no test or coverage checks ran. Add tests, or set on_missing_tests in boilerplate.toml."
+      - name: Tests with coverage
+        run: mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-lines=76 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info '*.test.{js,mjs,cjs,ts,mts,cts}' '!(node_modules)/**/*.test.{js,mjs,cjs,ts,mts,cts}'
+      - name: Detect node source changes
+        id: changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --name-only "origin/$BASE_REF...HEAD" -- '*.ts' '*.tsx' '*.js' '*.jsx' | grep -q .; then
+            echo "source=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "source=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Coverage of changed lines
+        if: github.event_name == 'pull_request' && steps.changed.outputs.source == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pipx run diff-cover==11.0.4 coverage/lcov.info --compare-branch="origin/$BASE_REF" --fail-under=90
       - name: Build
         run: pnpm run --if-present build
   codeql:

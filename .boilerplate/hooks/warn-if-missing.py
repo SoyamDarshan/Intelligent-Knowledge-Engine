@@ -1,9 +1,9 @@
-# managed by boilerplate sha256=832ef98d7569463f1cd46c9e3ad418e836c7795dc0cb9537feb7623cc38e039e
+# managed by boilerplate sha256=45cd986acb777ba7463dd661b15032cfd78ec0824ac1f0b65d85aafde571c714
 """Run a hook command; handle a missing tool the same way on Windows and Linux.
 
 Usage: warn-if-missing.py [--require] [--hint TEXT] [--cd FOLDER]
            [--skip-unless-file NAME[,NAME...] --skip-message TEXT]
-           [--semgrepignore] [--only-push-to BRANCH]
+           [--semgrepignore] [--own-temp] [--only-push-to BRANCH]
            TOOL -- COMMAND [ARGS...]
 
 --only-push-to: during a push to any other branch, say so on stdout and exit 0
@@ -13,15 +13,16 @@ the current branch. Without a push (by hand, in CI) the hook runs.
 --cd: run COMMAND in FOLDER (relative to the repo root), the module folder of a
 repo whose code sits in a subfolder such as backend/.
 
---skip-unless-file: when no file with any of these names exists in the tree
-(.git, node_modules, target and virtualenvs are not searched), print the
---skip-message on stdout and exit 0 before anything else, locally and in CI.
+--skip-unless-file: when the tree (without SKIP_DIRS) has no file with any of these
+names, print the --skip-message on stdout and exit 0 first, locally and in CI.
 
 --semgrepignore: COMMAND ends with `--files`, after which pre-commit appends the
 file names. Semgrep scans every file named to it, even an ignored one, so the
 names that `.semgrepignore` covers are removed first (git reads the file, and
 any nested one, as gitignore rules). Without a `.semgrepignore` in the root,
 semgrep's own default list is used. When no name is left, COMMAND is not run.
+
+--own-temp: run COMMAND (the tests) through ../boilerplate_test_temp.py.
 
 TOOL missing (or TOOL is docker and the daemon is not running):
   - default: print a visible WARNING on stderr and exit 0 (hook skipped)
@@ -32,8 +33,7 @@ TOOL present: run COMMAND and exit with its exit code.
 Stall guard (TOOL docker only): a Docker run that prints nothing for
 BOILERPLATE_STALL_MINUTES (default 10) is stopped (its container too) and run
 once more; a second stall ends the hook with exit 1 and names the image. A run
-that is slow but keeps printing is never stopped. The `docker info` probe gives
-up after 30 seconds and counts as a daemon that is not running.
+that is slow but keeps printing goes on. `docker info` gets 30 seconds to answer.
 """
 
 from __future__ import annotations
@@ -44,13 +44,14 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import IO
 
 SKIP_DIRS = {".git", "node_modules", "target", ".venv", "venv", "__pycache__"}
 USAGE = (
     "usage: warn-if-missing.py [--require] [--hint TEXT] [--cd FOLDER] "
     "[--skip-unless-file NAMES --skip-message TEXT] [--semgrepignore] "
-    "[--only-push-to BRANCH] TOOL -- COMMAND..."
+    "[--own-temp] [--only-push-to BRANCH] TOOL -- COMMAND..."
 )
 STALL_ENV = "BOILERPLATE_STALL_MINUTES"
 STALL_MINUTES = 10.0
@@ -59,6 +60,7 @@ STALLED = -1
 # `docker run` options that take a value: the image is the first other argument.
 DOCKER_VALUE_OPTIONS = {"-v", "--volume", "-w", "--workdir", "-e", "--env", "--name"}
 IGNORE_FILE = ".semgrepignore"
+FLAGS = ("--require", "--semgrepignore", "--own-temp")
 FILES_MARKER = "--files"
 # What semgrep ignores when a project has no .semgrepignore.
 _IGNORES = (
@@ -227,6 +229,14 @@ def _drop_ignored(files: list[str]) -> list[str]:
     return [f for f in files if f not in ignored]
 
 
+def _in_own_temp(command: list[str]) -> list[str]:
+    helper = Path(__file__).resolve().parent.parent / "boilerplate_test_temp.py"
+    if helper.is_file():
+        return [sys.executable, str(helper), "--", *command]
+    print(f"test temp: using the normal one: no {helper}", file=sys.stderr)
+    return command
+
+
 def _run_tool(tool: str, command: list[str], cwd: str | None) -> int:
     command = [a.replace("{cwd}", os.getcwd()) for a in command]
     command[0] = shutil.which(command[0]) or command[0]  # finds .cmd shims
@@ -243,7 +253,8 @@ def main(argv: list[str]) -> int:
     head, command = argv[:split], argv[split + 1 :]
     require = "--require" in head
     scoped = "--semgrepignore" in head
-    head = [a for a in head if a not in ("--require", "--semgrepignore")]
+    own_temp = "--own-temp" in head
+    head = [a for a in head if a not in FLAGS]
     hint = _take_option(head, "--hint") or ""
     folder = _take_option(head, "--cd")
     only_files = _take_option(head, "--skip-unless-file")
@@ -269,6 +280,7 @@ def main(argv: list[str]) -> int:
     tool = head[0]
     problem = _missing(tool)
     if problem is None:
+        command = _in_own_temp(command) if own_temp else command
         return _run_tool(tool, command + files, folder or None)
     suffix = f" Install: {hint}" if hint else ""
     if require or os.environ.get("BOILERPLATE_CI") == "1":

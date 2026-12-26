@@ -1,4 +1,4 @@
-# managed by boilerplate sha256=b22635b79fab4746befee9ed3d960043a25a7284aaef3775eecc0242e55e95eb
+# managed by boilerplate sha256=27842336d332180d0e3cf735870d5242d4b945209bc7be04a54ed1628e0cf60e
 # A commit runs the safety checks; a push to the default branch runs the rest.
 # CI runs both stages (pre-commit and manual); Semgrep and OSV run at pre-push.
 # pyright and pytest run through `uv run --with`, so the repo need not declare them.
@@ -128,7 +128,7 @@ repos:
         name: "pytest"
         language: python
         entry: python .boilerplate/hooks/warn-if-missing.py
-        args: ["--require", "--only-push-to", "main", "--hint", "https://docs.astral.sh/uv/getting-started/installation/", "--cd", "backend", "uv", "--", "uv", "run", "--with", "pytest==9.2.0", "pytest"]
+        args: ["--require", "--only-push-to", "main", "--hint", "https://docs.astral.sh/uv/getting-started/installation/", "--cd", "backend", "--own-temp", "uv", "--", "uv", "run", "--with", "pytest==9.2.0", "pytest"]
         pass_filenames: false
         verbose: true
         always_run: true
@@ -160,11 +160,11 @@ repos:
         verbose: true
         always_run: true
         stages: [pre-push]
-      - id: "vitest"
-        name: "vitest"
+      - id: "node-test"
+        name: "node-test"
         language: python
         entry: python .boilerplate/hooks/warn-if-missing.py
-        args: ["--require", "--only-push-to", "main", "--hint", "pnpm, https://pnpm.io/installation", "--cd", "frontend", "pnpm", "--", "pnpm", "--config.pm-on-fail=ignore", "--config.verify-deps-before-run=error", "exec", "vitest", "run"]
+        args: ["--require", "--only-push-to", "main", "--hint", "Node.js, https://nodejs.org/", "--cd", "frontend", "--own-temp", "node", "--", "node", "--test", "*.test.{js,mjs,cjs,ts,mts,cts}", "!(node_modules)/**/*.test.{js,mjs,cjs,ts,mts,cts}"]
         pass_filenames: false
         verbose: true
         always_run: true
